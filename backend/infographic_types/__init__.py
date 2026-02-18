@@ -1,0 +1,3 @@
+"""
+Infographic type handlers
+"""
