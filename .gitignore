@@ -11,6 +11,15 @@ config.local.py
 **/credentials.json
 **/client_secret*.json
 
+# Large media files
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.flv
+*.wmv
+Videos & Images/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
