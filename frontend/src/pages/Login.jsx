@@ -32,9 +32,11 @@ function Login() {
         return;
       }
 
-      // Send login request to backend
-      const response = await axios.post(
-        'http://localhost:7000/auth/login',
+      const backendURL = 'https://listro-imagen-nodebackend-648176215467.asia-south1.run.app';
+
+      // Step 1: Verify login credentials
+      const loginResponse = await axios.post(
+        `${backendURL}/auth/login`,
         {
           email: email.trim(),
           password: password
@@ -46,18 +48,42 @@ function Login() {
         }
       );
 
-      if (response.data.success) {
-        // Redirect to dashboard with email
-        window.location.href = `http://localhost:8000/dashboard?email=${response.data.email}`;
+      if (!loginResponse.data.success) {
+        setError(loginResponse.data.error || 'Invalid Imagen credentials');
+        setLoading(false);
+        return;
+      }
+
+      // Step 2: Get ID token for authenticated API calls
+      const tokenResponse = await axios.post(
+        `${backendURL}/auth/token`,
+        {
+          email: email.trim(),
+          password: password
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      if (tokenResponse.data.success && tokenResponse.data.token) {
+        // Store token in localStorage
+        localStorage.setItem('idToken', tokenResponse.data.token);
+        localStorage.setItem('userEmail', email.trim());
+
+        // Redirect to dashboard
+        window.location.href = `https://listro-imagen-frontend-mzhpbbuvma-el.a.run.app/dashboard?email=${tokenResponse.data.email}`;
       } else {
-        setError(response.data.error || 'Invalid Imagen credentials');
+        setError('Failed to generate authentication token');
       }
     } catch (err) {
       console.error('Login error:', err);
       if (err.response?.data?.error) {
         setError(err.response.data.error);
       } else if (err.message === 'Network Error') {
-        setError('Cannot connect to authentication server. Make sure the backend is running on port 7000.');
+        setError('Cannot connect to authentication server.');
       } else {
         setError('Invalid Imagen credentials');
       }

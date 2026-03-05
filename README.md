@@ -1,8 +1,13 @@
 # Listro Imagen - Full Stack Application
 
-A complete full-stack application for image creation workspace with JWT authentication via Google Sheets.
+An AI-powered image infographic generation platform with JWT authentication via Google Sheets.
 
-**This is a SEPARATE application from the main Listro app** - it only handles image creation and management after users are authenticated.
+**Three servers run together:**
+| Server | Stack | Port | Purpose |
+|--------|-------|------|---------|
+| Python backend | Flask + Gemini AI | **7001** | Image generation, HTML overlay, AI infographics |
+| Node.js backend | Express + JWT | **7000** | Authentication, Google Sheets, Seller/Claims API |
+| Frontend | React + Vite | **8000** | User interface |
 
 ---
 
@@ -10,60 +15,105 @@ A complete full-stack application for image creation workspace with JWT authenti
 
 ```
 listro-imagen/
-├── backend/                      # Node.js + Express backend (PORT: 7000)
-│   ├── index.js                 # Main server file with Express setup
-│   ├── auth.js                  # JWT generation & token verification
-│   ├── sheets.js                # Google Sheets API integration
-│   ├── package.json             # Dependencies
-│   ├── .env.example             # Environment template
-│   └── .env                     # ⚠️ Create this (copy from .env.example)
+├── backend/                         # Shared backend folder
+│   ├── app.py                      # 🐍 Python Flask server (PORT 7001)
+│   ├── index.js                    # 🟨 Node.js Express server (PORT 7000)
+│   ├── requirements.txt            # Python dependencies
+│   ├── package.json                # Node.js dependencies
+│   ├── routes/                     # Flask API routes
+│   ├── utils/                      # Overlay engine, icon engine, etc.
+│   ├── templates/                  # Jinja2 HTML templates for infographics
+│   ├── ai/                         # Gemini AI image generation
+│   ├── auth.js                     # JWT generation & verification
+│   ├── sheets.js                   # Google Sheets integration
+│   └── service-account.json        # ⚠️ Google service account key
 │
-├── frontend/                     # React + Vite frontend (PORT: 8000)
+├── frontend/                        # React + Vite frontend (PORT 8000)
 │   ├── src/
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx   # Main dashboard (token extraction & display)
-│   │   │   └── Unauthorized.jsx # Error page
-│   │   ├── App.jsx              # Router setup
-│   │   ├── main.jsx             # React entry point
-│   │   └── index.css            # Global styles
-│   ├── index.html               # HTML template
-│   ├── vite.config.js           # Vite configuration (port 8000)
-│   └── package.json             # Dependencies
+│   │   ├── api/
+│   │   │   ├── imageGenerationApi.js  # Calls Python backend (7001)
+│   │   │   └── listingsApi.js         # Calls Node.js backend (7000)
+│   │   ├── pages/                     # React page components
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── vite.config.js              # Port 8000
+│   └── package.json
 │
-└── README.md                      # This file
+├── .venv/                           # Python virtual environment
+└── start_servers.sh                 # Quick-start script
 ```
 
 ---
 
-## 🟦 Backend Setup (Node.js + Express)
+## � Backend 1 — Python Flask (Image Generation, PORT 7001)
+
+### Prerequisites
+- Python 3.10+ installed
+- Google Gemini API key
+
+### Step 1: Create & Activate Virtual Environment
+
+```bash
+cd listro-imagen
+python3 -m venv .venv
+source .venv/bin/activate          # Linux / macOS
+# .venv\Scripts\activate           # Windows
+```
+
+### Step 2: Install Python Dependencies
+
+```bash
+pip install -r backend/requirements.txt
+python -m playwright install chromium
+```
+
+### Step 3: Configure Python Backend
+
+Create `backend/config.py` or set environment variables:
+```env
+GEMINI_API_KEY=your-gemini-api-key
+USE_HTML_OVERLAY=True
+```
+
+### Step 4: Run Python Backend
+
+```bash
+source .venv/bin/activate
+cd backend
+python app.py
+```
+
+**Expected output:**
+```
+✅ CONFIG LOADED - USE_HTML_OVERLAY=True
+ * Running on http://0.0.0.0:7001
+```
+
+### Python API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/health` | Health check |
+| POST | `/generate` | Generate AI infographic image |
+
+---
+
+## 🟨 Backend 2 — Node.js Express (Auth + Listings, PORT 7000)
 
 ### Prerequisites
 - Node.js v16+ installed
-- npm or yarn
+- Google Sheets service account
 
-### Step 1: Install Backend Dependencies
+### Step 1: Install Node.js Dependencies
 
 ```bash
 cd backend
 npm install
 ```
 
-This installs:
-- `express` - Web server framework
-- `cors` - Cross-Origin Resource Sharing
-- `jsonwebtoken` - JWT token generation
-- `dotenv` - Environment variables
-- `googleapis` - Google Sheets API
-
 ### Step 2: Configure Environment Variables
 
-Copy `.env.example` to `.env` and update values:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env`:
+Create `backend/.env`:
 ```env
 JWT_SECRET=your-super-secret-key-change-this-in-production
 JWT_EXPIRY=2h
@@ -73,123 +123,48 @@ GOOGLE_SHEET_NAME=Listro Imagen | User Credentials
 GOOGLE_SHEET_RANGE=Users!A:C
 ```
 
-**🔒 Important:**
-- Change `JWT_SECRET` to a strong random string in production
-- Keep `.env` file secure and never commit it to version control
+**Service Account:** Save your Google service account key as `backend/service-account.json`
 
-### Step 3: Setup Google Sheets Access
+### Step 3: Run Node.js Backend
 
-The backend reads user credentials from:
-- **Google Sheet ID:** `1tpM-uO3dG-YmvK2uHBYiZaIXsrkEhJP1pxZC-WRoguo`
-- **Sheet Name:** `Listro Imagen | User Credentials`
-- **Tab:** `Users`
-- **Columns:** `email | password | active`
-
-**Sheet Format:**
-| email | password | active |
-|-------|----------|--------|
-| user1@example.com | password123 | TRUE |
-| user2@example.com | mypassword | 1 |
-| user3@example.com | test | FALSE |
-
-#### Option A: Public Sheet (Easiest)
-If the Google Sheet is publicly accessible (anyone with link can view):
-- Sheets API will work without additional auth
-- Make sure the sheet is marked as "Viewer" or "Editor" access
-
-#### Option B: Service Account (Recommended for Production)
-For private sheets or production use:
-1. Go to [Google Cloud Console](https://console.cloud.google.com)
-2. Create a Service Account
-3. Download service account JSON key
-4. Save as `backend/service-account.json`
-5. Update `sheets.js` to use service account auth
-6. Add service account email as editor to the Google Sheet
-
-### Step 4: Run Backend Server
-
-**Development mode (with auto-reload):**
+**Development mode (auto-reload):**
 ```bash
+cd backend
 npm run dev
 ```
 
 **Production mode:**
 ```bash
+cd backend
 npm start
 ```
 
 **Expected output:**
 ```
 🟦 Listro Imagen Backend running on http://localhost:7000
-   - POST  /auth/login       → User login with Google Sheets credentials
-   - GET   /auth/verify      → Verify JWT token
-   - GET   /health           → Health check
+   - POST  /auth/login
+   - GET   /api/sellers
+   - GET   /api/claims
 ```
 
-### Backend API Endpoints
+### Node.js API Endpoints
 
-#### 1. Health Check
-```bash
-GET http://localhost:7000/health
-```
-Response:
-```json
-{ "status": "Backend is running", "timestamp": "2026-01-31T..." }
-```
-
-#### 2. Login
-```bash
-POST http://localhost:7000/auth/login
-Content-Type: application/json
-
-{
-  "email": "user1@example.com",
-  "password": "password123"
-}
-```
-
-**Success Response (200):**
-```json
-{
-  "success": true,
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "email": "user1@example.com"
-  }
-}
-```
-
-**Error Response (401):**
-```json
-{
-  "success": false,
-  "error": "Invalid credentials"
-}
-```
-
-#### 3. Verify Token (Optional)
-```bash
-GET http://localhost:7000/auth/verify
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
-
-**Success Response (200):**
-```json
-{
-  "success": true,
-  "user": {
-    "email": "user1@example.com"
-  }
-}
-```
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/login` | Login with Google Sheets credentials |
+| GET | `/auth/verify` | Verify JWT token |
+| GET | `/api/sellers` | Get all sellers |
+| GET | `/api/sellers/:name/listings` | Get seller listings |
+| GET | `/api/claims` | Get all claims |
+| POST | `/api/claims` | Claim a listing |
+| DELETE | `/api/claims/:asin` | Release a claim |
 
 ---
 
-## 🟪 Frontend Setup (React + Vite)
+## 🟪 Frontend Setup (React + Vite, PORT 8000)
 
 ### Prerequisites
 - Node.js v16+ installed
-- npm or yarn
 
 ### Step 1: Install Frontend Dependencies
 
@@ -198,32 +173,27 @@ cd frontend
 npm install
 ```
 
-This installs:
-- `react` - UI library
-- `react-dom` - React DOM renderer
-- `react-router-dom` - Client-side routing
-- `vite` - Lightning-fast build tool
-- `@vitejs/plugin-react` - Vite React support
-- `axios` - HTTP client (optional, for API calls)
+### Step 2: Run Frontend
 
-### Step 2: Run Frontend Server
-
-**Development mode (with hot reload):**
 ```bash
+cd frontend
 npm run dev
 ```
 
 **Expected output:**
 ```
-VITE v5.0.8  ready in XXX ms
+VITE v5.x  ready in XXX ms
 
 ➜  Local:   http://localhost:8000/
-➜  press h to show help
 ```
 
-### Step 3: Access Dashboard
+### Step 3: Access the App
 
-Frontend automatically starts at: **http://localhost:8000**
+Open **http://localhost:8000** in your browser.
+
+> The frontend calls:
+> - **Python backend** at `http://localhost:7001` (image generation)
+> - **Node.js backend** at `http://localhost:7000` (auth & listings)
 
 ---
 
@@ -273,28 +243,47 @@ res.json({
 
 ---
 
-## 📦 Complete Setup Script
+## � Quick Start — Run All Three Servers
 
-Run all steps at once:
+Open **three separate terminals**:
 
+**Terminal 1 — Python backend (image generation):**
 ```bash
-# Backend
+cd listro-imagen
+source .venv/bin/activate
 cd backend
-npm install
-cp .env.example .env
-# Edit .env with your JWT_SECRET and Google Sheets info
-npm run dev
+python app.py
+```
 
-# In another terminal - Frontend
-cd frontend
-npm install
+**Terminal 2 — Node.js backend (auth & listings):**
+```bash
+cd listro-imagen/backend
 npm run dev
 ```
 
-Then:
-1. Backend runs on: http://localhost:7000
-2. Frontend runs on: http://localhost:8000
-3. Access: http://localhost:8000/dashboard?token=YOUR_JWT_TOKEN
+**Terminal 3 — Frontend:**
+```bash
+cd listro-imagen/frontend
+npm run dev
+```
+
+**Or use the quick-start script (background processes):**
+```bash
+cd listro-imagen
+bash start_servers.sh
+```
+
+Once running:
+| Service | URL |
+|---------|-----|
+| Frontend | http://localhost:8000 |
+| Python API | http://localhost:7001/health |
+| Node.js API | http://localhost:7000/auth/login |
+
+**Stop all servers:**
+```bash
+pkill -f 'python.*app.py' && pkill -f 'node.*index.js' && pkill -f 'node.*vite'
+```
 
 ---
 
@@ -438,4 +427,4 @@ MIT
 
 ---
 
-**Last Updated:** January 31, 2026
+**Last Updated:** February 20, 2026

@@ -1,11 +1,28 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:7000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://listro-imagen-nodebackend-648176215467.asia-south1.run.app';
+
+/**
+ * Get authorization headers with ID token
+ */
+function getAuthHeaders() {
+  const token = localStorage.getItem('idToken');
+  const headers = { 'Content-Type': 'application/json' };
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  return headers;
+}
 
 /**
  * Get all sellers from BigQuery
  */
 export async function getSellers() {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/sellers`);
+    const response = await fetch(`${API_BASE_URL}/api/sellers`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' }
+    });
     const data = await response.json();
     
     if (data.success) {
@@ -24,7 +41,10 @@ export async function getSellers() {
  */
 export async function getSellerListings(sellerName) {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/sellers/${encodeURIComponent(sellerName)}/listings`);
+    const response = await fetch(`${API_BASE_URL}/api/sellers/${encodeURIComponent(sellerName)}/listings`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' }
+    });
     const data = await response.json();
     
     if (data.success) {
@@ -43,7 +63,10 @@ export async function getSellerListings(sellerName) {
  */
 export async function getClaimsData() {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/claims`);
+    const response = await fetch(`${API_BASE_URL}/api/claims`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' }
+    });
     const data = await response.json();
     
     if (data.success) {
@@ -64,9 +87,7 @@ export async function claimListing(asin, email, listingData = {}) {
   try {
     const response = await fetch(`${API_BASE_URL}/api/claims`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ 
         asin, 
         email,
@@ -91,9 +112,7 @@ export async function releaseClaim(asin, email) {
   try {
     const response = await fetch(`${API_BASE_URL}/api/claims/${encodeURIComponent(asin)}`, {
       method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ email })
     });
     

@@ -1,0 +1,28 @@
+# ─────────────────────────────────────────────────────────
+# Listro Imagen — Node.js Express Backend
+# Cloud Run · asia-south1
+# ─────────────────────────────────────────────────────────
+FROM node:20-alpine AS base
+
+WORKDIR /app
+
+# ── Dependencies ──────────────────────────────────────────
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev
+
+# ── Application code ──────────────────────────────────────
+# service-account.json is intentionally NOT copied.
+# On Cloud Run the service identity (ADC) provides all auth automatically.
+COPY index.js bigquery.js sheets.js auth.js ./
+
+# Remove local credentials if they accidentally sneak in
+RUN rm -f service-account.json
+
+# ── Runtime ───────────────────────────────────────────────
+# Cloud Run injects $PORT (default 8080). index.js already reads process.env.PORT.
+ENV PORT=8080
+ENV NODE_ENV=production
+
+EXPOSE 8080
+
+CMD ["node", "index.js"]

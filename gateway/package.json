@@ -1,0 +1,20 @@
+{
+  "name": "listro-imagen-gateway",
+  "version": "1.0.0",
+  "description": "Public API Gateway for Listro Imagen - routes to private backends",
+  "main": "gateway.js",
+  "type": "module",
+  "scripts": {
+    "start": "node gateway.js",
+    "dev": "node --watch gateway.js"
+  },
+  "keywords": ["gateway", "proxy", "api"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "http-proxy": "^1.18.1",
+    "dotenv": "^16.3.1"
+  }
+}

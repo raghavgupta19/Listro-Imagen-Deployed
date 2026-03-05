@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { GoogleAuth } from 'google-auth-library';
 import { verifyUserCredentials } from './sheets.js';
 import { 
   getSellers,
@@ -13,13 +14,58 @@ import {
 // Load environment variables
 dotenv.config();
 
+// Initialize Google Auth for generating ID tokens
+const auth = new GoogleAuth({
+  scopes: 'https://www.googleapis.com/auth/cloud-platform'
+});
+
 // Initialize Express app
 const app = express();
 const PORT = process.env.PORT || 7000;
 
-// Enable CORS
-app.use(cors());
+// Enable CORS - Allow all origins since services are now public
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  credentials: false,
+  optionsSuccessStatus: 200,
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
+
+/**
+ * Authentication Middleware
+ * Verifies ID token on protected endpoints
+ */
+const authenticateToken = async (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authorization token required'
+    });
+  }
+
+  try {
+    // Verify the token
+    const client = await auth.getClient();
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: process.env.SERVICE_URL || `https://listro-imagen-nodebackend-648176215467.asia-south1.run.app`
+    });
+
+    req.user = ticket.getPayload();
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(403).json({
+      success: false,
+      error: 'Invalid or expired token'
+    });
+  }
+};
 
 /**
  * Login Route
@@ -56,6 +102,56 @@ app.post('/auth/login', async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Server error'
+    });
+  }
+});
+
+/**
+ * Get ID Token Route
+ * POST /auth/token
+ * Body: { email, password }
+ * Returns: { token, expiresIn }
+ * Used by frontend to authenticate subsequent requests to private backend
+ */
+app.post('/auth/token', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        error: 'Email and password are required'
+      });
+    }
+
+    // Verify credentials first
+    const result = await verifyUserCredentials(email, password);
+    if (!result.valid) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid credentials'
+      });
+    }
+
+    // Get the service account client
+    const client = await auth.getClient();
+    
+    // Generate ID token for this service (self-referential for frontend auth)
+    const serviceURL = process.env.SERVICE_URL || `https://listro-imagen-nodebackend-648176215467.asia-south1.run.app`;
+    
+    const idToken = await client.idTokenProvider.fetchIdToken(serviceURL);
+
+    return res.json({
+      success: true,
+      token: idToken,
+      expiresIn: 3600,
+      email: email
+    });
+  } catch (error) {
+    console.error('Token generation error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate token'
     });
   }
 });

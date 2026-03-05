@@ -5,7 +5,7 @@ Runs on a separate port from the Node.js backend
 
 from flask import Flask, jsonify
 from flask_cors import CORS
-from routes.generate_router import generate_bp
+from routes.generate import generate_bp
 from routes.auth_router import auth_bp
 import os
 
@@ -69,14 +69,8 @@ if __name__ == '__main__':
     ╚══════════════════════════════════════════════════╝
     
     Available Endpoints:
-    • POST /api/generate/use_cases
-    • POST /api/generate/key_ingredients
-    • POST /api/generate/relevance_stats
-    • POST /api/generate/marketing_quotes
-    • POST /api/generate/comparison
-    • POST /api/generate/batch
+    • POST /generate (main generation endpoint)
     • GET  /health
-    • GET  /api/endpoints
     """)
     
     app.run(host='0.0.0.0', port=port, debug=debug)

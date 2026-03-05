@@ -1,6 +1,7 @@
 import os
 import logging
 import google.generativeai as genai
+from utils.gemini_auth import ensure_gemini_configured
 
 logger = logging.getLogger(__name__)
 
@@ -9,7 +10,7 @@ MODEL_NAME = "gemini-2.5-flash-image"
 
 class GeminiImageClient:
     """
-    Loads Gemini using Application Default Credentials (ADC).
+    Loads Gemini using service account credentials (same pattern as secret_manager.py).
     Returns a ready-to-use image generation model.
     """
 
@@ -19,14 +20,13 @@ class GeminiImageClient:
 
     def _initialize(self):
         try:
-            logger.info("🔐 Setting up ADC for Gemini...")
+            logger.info("🔐 Setting up Gemini with service account...")
             
-            # Set GOOGLE_APPLICATION_CREDENTIALS for ADC
-            os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = SERVICE_ACCOUNT_FILE
+            # Ensure Gemini is configured with proper credentials
+            if not ensure_gemini_configured():
+                raise RuntimeError("Failed to configure Gemini API")
             
-            # Configure genai to use ADC (no credentials parameter needed)
-            genai.configure()
-            logger.info("✅ Gemini model initialized using service account")
+            logger.info("✅ Gemini model initialized with service account credentials")
 
             # Initialize model without system_instruction (not supported in 0.3.2)
             # Instead, rely on strong prompt instructions in prompt_builder.py

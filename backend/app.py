@@ -9,19 +9,27 @@ from flask_cors import CORS
 import logging
 
 from routes.generate import generate_bp
+from routes.generate_image_only import generate_image_only_bp
 
 def create_app():
     # Initialize Flask app
     app = Flask(__name__)
 
-    # Allow all CORS (frontend on :8000 will call this)
-    CORS(app)
+    # Allow all CORS - services are now public
+    CORS(app, 
+         origins='*',
+         methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+         allow_headers=['Content-Type', 'Authorization'],
+         supports_credentials=False)
 
     # Logging
     logging.basicConfig(level=logging.INFO)
 
     # Register blueprints
+    # generate_image_only already has /api/ in its route definitions
+    # generate needs /api prefix since its routes don't include it
     app.register_blueprint(generate_bp, url_prefix="/api")
+    app.register_blueprint(generate_image_only_bp)
 
     # Health check
     @app.route("/health")

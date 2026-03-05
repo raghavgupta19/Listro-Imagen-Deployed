@@ -1,14 +1,20 @@
 import { BigQuery } from '@google-cloud/bigquery';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Initialize BigQuery client with service account
+// Initialize BigQuery client.
+// On Cloud Run: ADC picks up the service account identity automatically.
+// Locally: fall back to service-account.json if GOOGLE_APPLICATION_CREDENTIALS is not set.
+const SA_PATH = path.join(__dirname, 'service-account.json');
 const bigquery = new BigQuery({
-  keyFilename: path.join(__dirname, 'service-account.json'),
-  projectId: 'ops-excellence'
+  projectId: 'ops-excellence',
+  ...(fs.existsSync(SA_PATH) && !process.env.GOOGLE_APPLICATION_CREDENTIALS
+    ? { keyFilename: SA_PATH }
+    : {}),
 });
 
 /**

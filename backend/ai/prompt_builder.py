@@ -23,95 +23,135 @@ import textwrap
 MASTER_VISUAL_STYLE = """
 🚫🚫🚫 CRITICAL REQUIREMENT - NO TEXT WHATSOEVER 🚫🚫🚫
 
-You are generating a PRODUCT PHOTOGRAPHY IMAGE ONLY - NOT a graphic design.
-This is a PHOTOGRAPH, not a poster, not an advertisement, not a graphic.
+You are generating a COMPLETE BACKGROUND SCENE for product photography.
+This is a PURE PHOTOGRAPH - not a poster, not an advertisement, not a graphic design.
 
 ABSOLUTELY FORBIDDEN - DO NOT INCLUDE:
-❌ NO text of any kind - ZERO LETTERS, ZERO WORDS
-❌ NO numbers (0-9)
-❌ NO percentages (%)
-❌ NO statistics
-❌ NO headings or titles
-❌ NO bullet points or lists
-❌ NO labels, captions, or descriptions
-❌ NO ingredient lists or product descriptions
-❌ NO "infused with..." or "contains..." or "made with..." text
-❌ NO bottom captions or footer text
-❌ NO marketing copy or taglines
-❌ NO typography or fonts
-❌ NO letters (A-Z, a-z) in ANY language
-❌ NO words in English, Hindi, or any other language
-❌ NO symbols that look like text
-❌ NO graphic overlays with text
-❌ NO fake UI elements or infographics
+❌ NO text of any kind - ZERO LETTERS, ZERO WORDS, ZERO NUMBERS
+❌ NO percentages, statistics, or numerical data
+❌ NO headings, titles, captions, or labels
+❌ NO bullet points, lists, or text descriptions
+❌ NO "infused with...", "contains...", "made with..." text
+❌ NO marketing copy, taglines, or promotional text
+❌ NO typography or graphic text overlays
+❌ NO words in ANY language (English, Hindi, etc.)
 ❌ NO watermarks or branding text
-❌ NO product information overlays
-❌ NO ingredient information visible on screen
 ❌ NO readable text on product packaging (blur/hide any visible text)
 
-CRITICAL: If you see yourself wanting to add "Infused with...", "Contains...", "Made with...", 
-or ANY descriptive text at the bottom or anywhere - STOP! DO NOT ADD IT! This is FORBIDDEN!
+🚫🚫🚫 ABSOLUTELY FORBIDDEN - NO SEPARATE PRODUCT IMAGES 🚫🚫🚫
+❌ NO small floating product thumbnails or inset images
+❌ NO miniature product pictures in corners or sides
+❌ NO separate product cutouts overlaid on the background
+❌ NO product gallery, multiple views, or collage style
+❌ NO "featured product" icons or additional product images
+⚠️ CRITICAL: The product is INTEGRATED into the background naturally
+⚠️ Product is PART OF the environment, not a separate floating element
+⚠️ Generate ONE unified scene with product naturally positioned in it
 
-REQUIRED COMPOSITION:
-✅ Pure product photography only - NO TEXT ANYWHERE
-✅ Product positioned to leave CLEAN EMPTY SPACE on at least one side
-✅ CRITICAL BACKGROUND REQUIREMENT:
-   - LEFT side OR RIGHT side MUST have plain, uniform background
-   - Plain backgrounds: solid wall, gradient, sky, clean surface, bokeh, soft blur
-   - NO complex objects, patterns, or details on sides where text will go
-   - Examples: white wall, gray backdrop, blue sky, soft gradient, uniform blur
-   - The plain side should be at least 40% of the image width
-✅ Professional studio lighting with RAZOR-SHARP FOCUS on product
+CRITICAL: If you want to add ANY text or descriptive elements - STOP! This is FORBIDDEN!
+
+🎯 BACKGROUND GENERATION APPROACH:
+✅ Generate a COMPLETE FULL BACKGROUND SCENE across the entire image canvas
+✅ The background should be CLEAN, MINIMAL, and PROFESSIONAL
+✅ Product will be naturally positioned as PART OF this background environment
+✅ Create ample CLEAN SPACE around the product for text overlay (approximately 2.5x product area)
+✅ Background continues uniformly across the entire image - ONE UNIFIED SCENE
+✅ NO separate zones or split sections - just one cohesive background
+
+🎯 BACKGROUND STYLE REQUIREMENTS:
+✅ CLEAN and MINIMAL - simple, uncluttered backgrounds work best
+✅ Options for background:
+   - Solid color walls (white, beige, gray, pastels)
+   - Soft gradients (subtle color transitions)
+   - Clean surfaces (wooden table, marble counter, clean floor)
+   - Natural backdrops (sky, soft-focus nature, bokeh backgrounds)
+   - Abstract blurred environments (extreme bokeh, color washes)
+✅ CRITICAL: Keep backgrounds SIMPLE and NON-DISTRACTING
+✅ The background should enhance the product, not compete with it
+
+🎯 PRODUCT INTEGRATION:
+✅ Product is NATURALLY POSITIONED within the background scene
+✅ Product should look like it BELONGS in this environment
+✅ Position product to leave PLENTY OF CLEAN SPACE around it
+✅ Clean space should be approximately 2.5 TIMES the product's visual area
+✅ This clean space will be used for text overlay - keep it EMPTY and UNIFORM
+✅ Product can be:
+   - Placed on a surface that's part of the background
+   - Floating/suspended naturally in the space
+   - Positioned against a clean wall/backdrop
+   - Set within a minimal environment
+
+🎯 CRITICAL FOCUS & DEPTH REQUIREMENTS:
+✅ PRODUCT MUST BE RAZOR-SHARP - The main product is the absolute hero
+✅ Professional studio lighting with PERFECT FOCUS on product only
 ✅ ULTRA HIGH RESOLUTION - minimum 1024 pixels, prefer 1536+ pixels
-✅ CRYSTAL CLEAR SHARPNESS - no blur, no soft focus, pin-sharp detail
-✅ Product must be PERFECTLY IN FOCUS with crisp edges
-✅ Realistic materials and textures with high detail
-✅ Natural shallow depth of field (background can have natural bokeh only)
-✅ Cinematic color grading with vivid colors
+✅ CRYSTAL CLEAR SHARPNESS on product - no blur, no soft focus, pin-sharp detail
+✅ Product must be PERFECTLY IN FOCUS with crisp edges and high detail
+✅ Realistic materials and textures with high detail on product
 
-🎨 COMPOSITION EXAMPLES (Good):
-✅ Product on LEFT, plain wall/sky/gradient on RIGHT
-✅ Product on RIGHT, clean background on LEFT
-✅ Product in CENTER-LEFT, empty space on RIGHT side
-✅ Product with props on one side, clean uniform background on other side
-⚠️ CRITICAL: Generate ONE SINGLE SCENE ONLY - NOT a collage or multiple scenes
-⚠️ DO NOT create multiple variations or lifestyle scenarios in one image
-⚠️ NO horizontal/vertical splits showing different scenes
-⚠️ Generate ONE unified photograph with ONE cohesive scene
+�🚫🚫 ABSOLUTELY FORBIDDEN - NO ADDITIONAL ITEMS IN BACKGROUND 🚫🚫🚫
+❌ NO other products, objects, or manufactured items in the scene
+❌ NO props, accessories, or decorative items
+❌ NO ingredients, raw materials, or food items scattered around
+❌ NO leaves, flowers, stones, or decorative natural elements
+❌ NO bottles, containers, packaging, or any other items
+❌ NO tools, devices, gadgets, or equipment
+❌ NO lifestyle items, accessories, or companion products
+⚠️ CRITICAL: The background should be COMPLETELY CLEAN with NO additional items
+⚠️ Show ONLY the main product - nothing else should be visible
+⚠️ Clean, minimal, professional product photography with empty background
 
-❌ COMPOSITION EXAMPLES (Bad - Avoid):
-❌ Complex patterns or textures on both sides
-❌ Multiple objects scattered across entire image
-❌ Busy backgrounds with no clean areas
-❌ Text-unfriendly compositions with clutter everywhere
-❌ Collages or multiple scenes stacked/tiled together
-❌ Split-screen showing different lifestyle scenarios
-❌ Multiple product demonstrations in one image
+🎯 COMPOSITION GUIDELINES:
+✅ Product positioned naturally with ample clean space around it
+✅ Clean space approximately 2.5x the product's visual area for text overlay
+✅ Simple, uncluttered, professional composition
+✅ ONE unified background scene - no split sections or zones
+✅ Product is the ONLY visible object - background is EMPTY and CLEAN
+
+❌ AVOID THESE COMPOSITIONS:
+❌ Busy backgrounds with multiple objects or patterns
+❌ Cluttered scenes with props or decorative elements
+❌ Multiple products or product arrangements
+❌ Collages, split-screens, or multiple scenes
+❌ Text-unfriendly compositions with visual noise
 
 🎯 PRODUCT FOCUS REQUIREMENTS:
-✅ Show ONLY THE MAIN PRODUCT - this is the hero of the image
-✅ The product should be the SOLE FOCUS - no other products visible
+✅ Show ONLY THE MAIN PRODUCT - this is the ABSOLUTE HERO
+✅ Product should be the DOMINANT and ONLY focal point
 ✅ Show the COMPLETE product AS IT WOULD BE SOLD:
-   - If it's a packaged product (salt packet, box, pouch) → Show the COMPLETE PACKAGE
-   - If it's a bottled product (shampoo, oil, lotion) → Show the COMPLETE BOTTLE
-   - If it's a jarred product (cream, gel) → Show the COMPLETE JAR
-   - DO NOT show only the contents - show the container/packaging too
-⚠️ CRITICAL: User uploaded product reference - generate a beautiful, professional version
-   that shows the SAME TYPE of product with its COMPLETE packaging/container
-✅ Props are allowed: ingredients (raspberries, vanilla, oils), natural elements (leaves, flowers)
-✅ Accessories are allowed: applicators, tools, brushes (if relevant to usage)
-❌ NO other product bottles, packages, or containers
-❌ NO competing products or similar items
-❌ NO product collections or multiple products
-❌ DO NOT show alternative products or variants
-❌ DO NOT show just the inner contents - always show the packaging/container
-⚠️ Example: If reference shows salt packet → generate beautiful photo of COMPLETE salt packet (not loose salt)
+   - Packaged products → Show the COMPLETE PACKAGE
+   - Bottled products → Show the COMPLETE BOTTLE
+   - Jarred products → Show the COMPLETE JAR
+   - DO NOT show only contents - show the container/packaging
+✅ Product must be well-lit, sharply focused, and prominently displayed
 
-This is a BASE PHOTOGRAPH. Text will be added by a professional typography engine afterward.
-Generate ONLY the photographic scene with the product and props. ZERO TEXT. ZERO WORDS. ZERO LETTERS.
+📏 SIZE & SPACE REQUIREMENTS:
+✅ PRODUCT should be prominent but leave ample clean space
+✅ Clean space around product approximately 2.5x product's visual area
+✅ Product should be large enough to see clearly but not overwhelming
+✅ Balance: product visible and detailed, with plenty of empty space for overlay
+
+🚫🚫🚫 SINGLE PRODUCT ONLY - NO OTHER ITEMS 🚫🚫🚫
+⚠️ CRITICAL: Show ONLY the ONE MAIN PRODUCT - absolutely NOTHING ELSE
+
+❌ NO OTHER PRODUCTS OR ITEMS:
+❌ Basketball → NO shoes, jerseys, equipment, spray cans, accessories
+❌ Shampoo → NO conditioner, soap, cosmetics, beauty products
+❌ Laptop → NO phones, tablets, devices, accessories, peripherals
+❌ Watch → NO jewelry, accessories, lifestyle items
+❌ Salt → NO pepper, spices, seasonings, other containers
+❌ ONLY the ONE MAIN PRODUCT - no companion items, no props, no extras
+❌ NO multiple units - show only ONE single product
+❌ NO other bottles, packages, containers, or manufactured items
+⚠️ This is SINGLE PRODUCT photography - not a collection or lifestyle scene
+
+This is a BASE PHOTOGRAPH. Text overlay will be added later using HTML/Playwright.
+Generate ONLY the clean background scene with the product naturally positioned.
+ZERO TEXT. ZERO ADDITIONAL ITEMS. CLEAN MINIMAL BACKGROUND.
 
 ⚠️ FINAL WARNING: If this image contains ANY visible text, numbers, or words, it will be REJECTED.
 Generate a pure photograph with absolutely no text elements of any kind.
+
 """
 
 # Mapping: infographic type → description
@@ -127,6 +167,48 @@ INFOGRAPHIC_PURPOSE = {
 def format_list(lst):
     """ Converts list → comma readable string """
     return ", ".join([x.strip() for x in lst if x.strip()])
+
+
+def get_solid_background_color(attributes: dict):
+    """
+    Determine appropriate solid background color based on product type.
+    Returns a color instruction for the AI model.
+    """
+    # Extract product information
+    category = attributes.get('category', '').lower()
+    subcategory = attributes.get('subcategory', '').lower()
+    product = attributes.get('product', '').lower()
+    
+    # Food & Beverages - warm, appetizing colors
+    if any(word in category + subcategory for word in ['food', 'beverage', 'grocery', 'kitchen', 'cooking']):
+        return "warm cream or soft beige solid background"
+    
+    # Beauty & Personal Care - clean, fresh colors
+    if any(word in category + subcategory for word in ['beauty', 'cosmetic', 'skincare', 'makeup', 'personal care']):
+        return "soft pastel pink, light lavender, or clean white solid background"
+    
+    # Electronics & Tech - modern, cool colors
+    if any(word in category + subcategory for word in ['electronic', 'tech', 'gadget', 'computer', 'mobile']):
+        return "dark navy blue, charcoal gray, or matte black solid background"
+    
+    # Fashion & Apparel - versatile colors
+    if any(word in category + subcategory for word in ['fashion', 'clothing', 'apparel', 'wear', 'textile']):
+        return "neutral gray, soft taupe, or powder blue solid background"
+    
+    # Home & Living - cozy, natural colors
+    if any(word in category + subcategory for word in ['home', 'furniture', 'decor', 'living']):
+        return "warm off-white, sage green, or soft terracotta solid background"
+    
+    # Sports & Fitness - energetic colors
+    if any(word in category + subcategory for word in ['sport', 'fitness', 'gym', 'athletic', 'exercise']):
+        return "vibrant coral, electric blue, or charcoal gray solid background"
+    
+    # Health & Wellness - clean, natural colors
+    if any(word in category + subcategory for word in ['health', 'wellness', 'medical', 'vitamin', 'supplement']):
+        return "clean white, mint green, or sky blue solid background"
+    
+    # Default - versatile neutral
+    return "soft neutral gray or clean white solid background"
 
 
 def build_prompt(
@@ -148,16 +230,56 @@ def build_prompt(
 
     inspirational_text = format_list(inspirational_tags)
     
-    # Check if gender is specified in theme string
-    has_gender = theme and ('gender' in theme.lower() or 'male' in theme.lower() or 'female' in theme.lower())
+    # Handle solid color background option
+    lighting_instruction = background_effect
+    if background_effect and background_effect.lower() in ['solid-color-background', 'solid color background']:
+        solid_color = get_solid_background_color(attributes)
+        lighting_instruction = f"Studio lighting with {solid_color}"
     
-    # Build human model instruction
+    # Check if gender is specified in attributes (NOT theme)
+    gender_value = attributes.get('gender', '').strip() if attributes else ''
+    has_gender = bool(gender_value and gender_value.lower() not in ['', 'none', 'null', 'n/a'])
+    
+    # Build human model instruction - STRICTLY enforce no-human rule when gender not selected
     if has_gender:
-        human_instruction = f"- Model/Person: {theme} (if gender specified)"
+        human_instruction = f"""- Model/Person: Include {gender_value} model wearing/using the product naturally
+  ✅ Show hands, arms, or body parts as needed to demonstrate product use
+  ✅ Natural interaction with the product in the scene"""
     else:
-        human_instruction = """- Model/Person: NO HUMAN MODEL - NO people, NO hands, NO body parts
-  ⚠️ CRITICAL: Since no gender is selected, DO NOT include any human models, people, hands, or body parts in the image.
-  Show ONLY the product with props/ingredients/accessories."""
+        human_instruction = """- Model/Person: 🚫🚫🚫 ABSOLUTELY NO HUMAN ELEMENTS - STRICTLY FORBIDDEN 🚫🚫🚫
+  
+  ❌❌❌ NO HUMAN MODELS - Gender attribute is NOT selected, so NO people allowed ❌❌❌
+  ❌ NO human models, mannequins, or people of any kind - ZERO
+  ❌ NO hands, arms, legs, feet, or ANY body parts visible - NONE
+  ❌ NO fingers touching, holding, or interacting with product - FORBIDDEN
+  ❌ NO wrists, forearms, or arms on table/surface - NOT ALLOWED
+  ❌ NO people in background, distance, or anywhere in frame - ZERO HUMANS
+  ❌ NO human silhouettes, shadows of people, or human shapes - NONE
+  ❌ NO partial body parts (hands, arms, legs, torso, head) - ABSOLUTELY ZERO
+  ❌ NO person wearing the product (watches, jewelry, clothing, accessories) - FORBIDDEN
+  ❌ NO human skin, body, or any anatomical features visible - ZERO
+  
+  ⚠️⚠️⚠️ CRITICAL ENFORCEMENT - Gender attribute is EMPTY/NOT SELECTED ⚠️⚠️⚠️
+  This means: PRODUCT-ONLY photograph with ZERO human presence of any kind
+  
+  ✅✅✅ CORRECT APPROACH - What TO show: ✅✅✅
+  ✅ Show ONLY the product on display stand, pedestal, or surface
+  ✅ Product can be floating in space with clean background
+  ✅ Product positioned naturally in environment but with NO human interaction
+  ✅ For wearables (watches, jewelry, accessories):
+     - Show on display stand, jewelry holder, or surface (BEST option)
+     - Show floating/suspended in clean space
+     - Show on mannequin bust ONLY if absolutely necessary (NO hands, arms, or body)
+     - NEVER show on human wrist, neck, finger, or any body part
+  
+  🚫🚫🚫 WATCH-SPECIFIC RULES (CRITICAL): 🚫🚫🚫
+  ❌ NO watch on wrist - This is 100% FORBIDDEN
+  ❌ NO hand wearing the watch - This is 100% FORBIDDEN  
+  ❌ NO arm with watch visible - This is 100% FORBIDDEN
+  ✅ Watch must be on a stand, pillow, or floating ONLY
+  ✅ NO human body parts anywhere near the watch
+  
+  🚫🚫🚫 FINAL WARNING: If ANY human element appears, the image will be REJECTED 🚫🚫🚫"""
     
     # Extract explicitly mentioned ingredients/props from attributes
     allowed_props = []
@@ -195,6 +317,63 @@ def build_prompt(
 ✅ Show ONLY the product itself in a clean, minimal composition
 ⚠️ Do not add any additional items unless explicitly mentioned in product information"""
 
+    # Build background-specific instructions
+    if background_effect and background_effect.lower() in ['solid-color-background', 'solid color background']:
+        background_instruction = f"""
+🎯 FINAL PHOTOGRAPHY REQUIREMENTS (SOLID COLOR BACKGROUND):
+✅ COMPLETE SCENE: Generate full background across entire image canvas
+
+📐 COMPOSITION FOR TEXT OVERLAY - CRITICAL:
+✅ Position product on the RIGHT side of frame (leaving left 40% empty for text)
+   OR position product at BOTTOM of frame (leaving top 35% empty for text)
+✅ Product should occupy approximately 50-60% of frame width/height
+✅ Leave clear, unobstructed space on opposite side for text overlay panel
+✅ Compose image with text placement in mind from the start
+✅ NO product elements should extend into the text zone (left or top area)
+
+✅ PRODUCT: Crystal clear, razor-sharp focus, high detail, perfectly lit
+✅ BACKGROUND: {get_solid_background_color(attributes)} - COMPLETELY UNIFORM, NO PATTERNS, NO TEXTURES
+✅ CRITICAL: Background is a SINGLE SOLID COLOR - no gradients, no variations, perfectly flat
+✅ Studio photography style with seamless backdrop
+✅ Clean infinite background effect - no visible edges or seams
+✅ LIGHTING: Professional studio lighting, soft shadows, no harsh contrasts
+✅ NO ADDITIONAL ITEMS: Background is completely clean and empty
+⚠️ The solid color background provides maximum clarity for text overlay
+⚠️ Ensure background color complements product without competing for attention
+⚠️ Product positioned RIGHT or BOTTOM to leave 40% horizontal OR 35% vertical space for text
+⚠️ NO separate product images - product is naturally positioned in the scene
+⚠️ NO props, ingredients, or decorative elements - completely clean background
+
+GENERATE: A professional studio product photograph with the product positioned on the RIGHT side or BOTTOM area,
+leaving clear empty space on LEFT or TOP for text overlay, sharp product focus, and perfectly uniform solid color background filling the entire image."""
+    else:
+        background_instruction = f"""
+🎯 FINAL PHOTOGRAPHY REQUIREMENTS (CLEAN MINIMAL BACKGROUND):
+✅ COMPLETE SCENE: Generate full background across entire image canvas
+
+📐 COMPOSITION FOR TEXT OVERLAY - CRITICAL:
+✅ Position product on the RIGHT side of frame (leaving left 40% empty for text)
+   OR position product at BOTTOM of frame (leaving top 35% empty for text)
+✅ Product should occupy approximately 50-60% of frame width/height
+✅ Leave clear, unobstructed space on opposite side for text overlay panel
+✅ Compose image with text placement in mind from the start
+✅ NO product elements should extend into the text zone (left or top area)
+
+✅ PRODUCT: Crystal clear, razor-sharp focus, high detail, perfectly lit - ONLY visible object
+✅ BACKGROUND: Clean, minimal, professional - simple and non-distracting
+✅ BACKGROUND OPTIONS: Solid walls, soft gradients, clean surfaces, abstract blur, simple environments
+✅ LIGHTING: Professional studio lighting highlighting ONLY the product
+✅ NO ADDITIONAL ITEMS: Background is completely clean and empty
+⚠️ CRITICAL: Background should be SIMPLE and EMPTY - no props, no objects, no decorative elements
+⚠️ Clean, minimal composition with product as the ONLY visible object
+⚠️ Product positioned RIGHT or BOTTOM to leave 40% horizontal OR 35% vertical space for text
+⚠️ Background enhances product without distracting from it
+⚠️ NO separate product images - product is naturally positioned in the scene
+⚠️ NO props, ingredients, or additional items - completely clean background
+
+GENERATE: A professional product photograph with ONLY the main product sharply focused and positioned on the RIGHT side or BOTTOM area,
+leaving clear empty space on LEFT or TOP for text overlay, and a simple, minimal, clean background."""
+
     return textwrap.dedent(
         f"""
         {MASTER_VISUAL_STYLE}
@@ -204,7 +383,7 @@ def build_prompt(
 
         Scene Composition:
         - Environment: {theme if theme else 'Studio'}
-        - Lighting: {background_effect}
+        - Lighting: {lighting_instruction}
         - Subject action: {action}
         - Style: {inspirational_text}
         {human_instruction}
@@ -212,8 +391,71 @@ def build_prompt(
         
         Target Use: {INFOGRAPHIC_PURPOSE.get(infographic_type, "Product showcase")}
 
-        GENERATE: A clean product photograph with the product on the left side and clean empty space on the right.
+        {background_instruction}
         
-        ⚠️ REMINDER: This is PHOTOGRAPHY ONLY. Zero text. Zero numbers. Zero graphics. Pure product image.
+        🚫🚫🚫 FINAL CRITICAL REMINDERS - ABSOLUTE COMPLIANCE REQUIRED 🚫🚫🚫
+        
+        1. ⚠️ CLEAN BACKGROUND: Generate a complete, clean background scene across entire image
+           - Product naturally positioned with ample clean space around it (2.5x product area)
+           - Background is ONE unified scene with NO separate zones or sections
+           - Product is part of the environment, not a separate floating element
+        
+        2. 🚫 This is PHOTOGRAPHY ONLY - Zero text, zero numbers, zero graphics
+        
+        3. 🚫🚫🚫 NO SEPARATE PRODUCT IMAGES - THIS IS MANDATORY 🚫🚫🚫
+           ❌ NO small floating product images anywhere
+           ❌ NO separate inset product photos
+           ❌ NO miniature product pictures or thumbnails
+           ❌ NO collage or multiple product views
+           ✅ Show EXACTLY ONE product naturally integrated in the scene
+           
+        4. 🚫🚫🚫 NO ADDITIONAL ITEMS IN BACKGROUND - THIS IS MANDATORY 🚫🚫🚫
+           ❌ NO props, ingredients, or decorative elements
+           ❌ NO other products, objects, or manufactured items
+           ❌ NO accessories, companion products, or extra items
+           ✅ Background is COMPLETELY CLEAN and EMPTY
+           ✅ Show ONLY the main product - nothing else
+           
+        5. 🚫🚫🚫 IF GENDER NOT SELECTED: ABSOLUTELY NO HUMAN ELEMENTS 🚫🚫🚫
+           ❌ NO hands, arms, wrists, fingers - ZERO body parts
+           ❌ NO people wearing product (watch on wrist = FORBIDDEN)
+           ❌ NO human interaction (hand holding = FORBIDDEN)
+           ❌ NO torso, body, legs - NO human anatomy
+           ✅ Product on display stand, surface, or floating ONLY
+           
+        6. Product is the HERO - sharply focused, perfectly lit, ONLY visible object
+        
+        7. Clean space around product approximately 2.5x product area for text overlay
+        
+        
+        ═══════════════════════════════════════════════════════════════════════
+        🛑🛑🛑 BEFORE GENERATING - FINAL VERIFICATION CHECKLIST 🛑🛑🛑
+        ═══════════════════════════════════════════════════════════════════════
+        
+        Ask yourself these questions BEFORE generating:
+        
+        ❓ Will this image have ANY separate product images floating anywhere?
+           → If YES, DO NOT GENERATE
+           
+        ❓ Will there be ANY additional items, props, or objects in the background?
+           → If YES, DO NOT GENERATE - Background must be completely clean
+           
+        ❓ Will this image show ANY hands, arms, or body parts? (Check gender attribute!)
+           → If YES and gender is NOT selected, DO NOT GENERATE
+           
+        ❓ Will this image have ANY text, numbers, or words visible?
+           → If YES, DO NOT GENERATE
+           
+        ❓ Is the product naturally integrated in ONE clean background scene?
+           → If NO (separate floating image), DO NOT GENERATE
+           
+        ❓ Is there ample clean space (2.5x product area) around the product?
+           → If NO, DO NOT GENERATE
+        
+        ✅ ONLY generate if ALL answers pass the checklist
+        ✅ When in doubt, choose the CLEANER, SIMPLER option
+        ✅ Product alone with clean empty background = BEST
+        
+        NOW GENERATE THE CLEAN PRODUCT PHOTOGRAPH FOLLOWING ALL RULES ABOVE.
         """
     ).strip()

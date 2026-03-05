@@ -3,21 +3,142 @@ Image Generator for Listro Imagen
 ---------------------------------
 Handles:
 1. Passing prompts + reference images to Gemini
-2. Applying advanced overlays via overlay engine
+2. Applying advanced overlays via overlay engine (PIL-based or HTML/Playwright)
 3. Returning final Base64 JPEG
 """
 
 import io
 import base64
 import logging
+import numpy as np
+import cv2
 from typing import List
+from datetime import datetime
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageStat
 
 from ai.model_client import get_gemini_client
 from ai.prompt_builder import build_prompt
 from utils.overlay_renderer import apply_infographic_overlay
+from utils.gcs_manager import upload_image_from_pil
+from utils.bigquery_logger import insert_imagen_data
 
 logger = logging.getLogger(__name__)
+
+# Import HTML overlay wrapper
+try:
+    from html_overlay_wrapper import apply_html_overlay, convert_overlay_data_to_html_format
+    HTML_OVERLAY_AVAILABLE = True
+    logger.info("✅ HTML OVERLAY MODULE SUCCESSFULLY IMPORTED - Playwright rendering ENABLED")
+except ImportError as e:
+    HTML_OVERLAY_AVAILABLE = False
+    logger.warning(f"❌ HTML overlay wrapper not available - falling back to PIL overlays. Error: {e}")
+
+# Import config for feature flag
+try:
+    from config import USE_HTML_OVERLAY
+    logger.info(f"✅ CONFIG LOADED - USE_HTML_OVERLAY={USE_HTML_OVERLAY}")
+except ImportError:
+    USE_HTML_OVERLAY = False
+    logger.warning("❌ Config not loaded - defaulting USE_HTML_OVERLAY=False")
+
+
+# ------------------------------
+# MINI IMAGE DETECTION AND REMOVAL
+# ------------------------------
+def remove_mini_product_images(img: Image.Image, corner_threshold=0.30) -> Image.Image:
+    """
+    Detect and remove small floating product images (like thumbnails in corners).
+    Uses edge detection and contour analysis to find suspicious rectangular regions.
+    
+    Args:
+        img: PIL Image to process
+        corner_threshold: Portion of image dimensions considered as "corner" area (0.30 = 30%)
+    
+    Returns:
+        PIL Image with mini images removed (inpainted with surrounding background)
+    """
+    logger.info("🔍 Scanning for mini floating product images...")
+    
+    # Convert to numpy array and OpenCV format
+    img_np = np.array(img)
+    img_cv = cv2.cvtColor(img_np, cv2.COLOR_RGB2BGR)
+    gray = cv2.cvtColor(img_cv, cv2.COLOR_BGR2GRAY)
+    
+    h, w = gray.shape
+    corner_size_w = int(w * corner_threshold)
+    corner_size_h = int(h * corner_threshold)
+    
+    # Define corner AND edge regions to scan (more comprehensive)
+    scan_regions = [
+        ("top-left corner", (0, 0, corner_size_w, corner_size_h)),
+        ("top-right corner", (w - corner_size_w, 0, w, corner_size_h)),
+        ("bottom-left corner", (0, h - corner_size_h, corner_size_w, h)),
+        ("bottom-right corner", (w - corner_size_w, h - corner_size_h, w, h)),
+        ("top-left edge", (0, 0, int(w * 0.15), int(h * 0.20))),
+        ("top-right edge", (int(w * 0.85), 0, w, int(h * 0.20)))
+    ]
+    
+    mask = np.zeros(gray.shape, dtype=np.uint8)
+    found_mini_images = 0
+    
+    for region_name, (x1, y1, x2, y2) in scan_regions:
+        # Extract region
+        region_roi = gray[y1:y2, x1:x2]
+        region_w = x2 - x1
+        region_h = y2 - y1
+        
+        if region_w <= 0 or region_h <= 0:
+            continue
+        
+        # Apply edge detection with more sensitive thresholds
+        edges = cv2.Canny(region_roi, 30, 100)
+        
+        # Find contours
+        contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        
+        for contour in contours:
+            area = cv2.contourArea(contour)
+            region_area = region_w * region_h
+            
+            # Check if contour is suspiciously product-like:
+            # - Medium size (3-45% of scan region area) - increased upper bound
+            # - Rectangular-ish shape
+            if region_area * 0.03 < area < region_area * 0.45:
+                x, y, rw, rh = cv2.boundingRect(contour)
+                aspect_ratio = rw / rh if rh > 0 else 0
+                
+                # Rectangular or square shapes (aspect ratio between 0.4 and 2.5)
+                # More lenient range to catch various product shapes
+                if 0.4 <= aspect_ratio <= 2.5:
+                    # Convert coordinates back to full image space
+                    abs_x = x1 + x
+                    abs_y = y1 + y
+                    
+                    # Additional check: is it distinct from background?
+                    roi = gray[abs_y:abs_y+rh, abs_x:abs_x+rw]
+                    if roi.size > 0:
+                        roi_std = np.std(roi)
+                        
+                        # If it has texture/detail (not just plain background)
+                        if roi_std > 15:  # Has some detail/texture
+                            # Mark this region in mask for inpainting
+                            mask[abs_y:abs_y+rh, abs_x:abs_x+rw] = 255
+                            found_mini_images += 1
+                            logger.warning(f"⚠️  Detected suspicious mini image in {region_name}: {rw}x{rh}px at ({abs_x}, {abs_y}), std={roi_std:.1f}")
+    
+    if found_mini_images > 0:
+        logger.info(f"🔨 Removing {found_mini_images} mini floating product image(s)...")
+        
+        # Inpaint the detected regions with surrounding background
+        # Use larger radius for better blending
+        result = cv2.inpaint(img_cv, mask, 10, cv2.INPAINT_TELEA)
+        
+        # Convert back to PIL
+        result_rgb = cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
+        return Image.fromarray(result_rgb)
+    else:
+        logger.info("✅ No mini floating images detected - image is clean")
+        return img
 
 
 # ------------------------------
@@ -180,18 +301,18 @@ def overlay_text_block(base_img: Image.Image, heading: str, bullet_points: List[
     total_bullet_chars = sum(len(bp) for bp in bullet_points)
     num_bullets = len(bullet_points)
     
-    # Auto-adjust font sizes based on content
+    # Auto-adjust font sizes based on content (15% increase)
     if total_bullet_chars > 300 or num_bullets > 6:
-        heading_size_ratio = 0.032
-        text_size_ratio = 0.020
+        heading_size_ratio = 0.0368  # 0.032 * 1.15
+        text_size_ratio = 0.023      # 0.020 * 1.15
         spacing = 8
     elif total_bullet_chars > 200 or num_bullets > 4:
-        heading_size_ratio = 0.038
-        text_size_ratio = 0.024
+        heading_size_ratio = 0.0437  # 0.038 * 1.15
+        text_size_ratio = 0.0276     # 0.024 * 1.15
         spacing = 10
     else:
-        heading_size_ratio = 0.045
-        text_size_ratio = 0.028
+        heading_size_ratio = 0.05175 # 0.045 * 1.15
+        text_size_ratio = 0.0322     # 0.028 * 1.15
         spacing = 12
 
     # Draw text
@@ -272,18 +393,20 @@ def overlay_quote(base_img: Image.Image, quote: str, font_type="Montserrat", fon
     # Parse font color
     text_color = parse_color(font_color)
     
-    # Auto-adjust font size based on quote length
+    # INCREASED font sizes - Bold, impactful style like "PLAY LOUD. PLAY BOLD."
+    # Auto-adjust font size based on quote length (15% increase applied)
     quote_length = len(quote)
     if quote_length > 150:
-        font_size_ratio = 0.045
+        font_size_ratio = 0.07475  # 0.065 * 1.15
     elif quote_length > 100:
-        font_size_ratio = 0.055
+        font_size_ratio = 0.092    # 0.080 * 1.15
     elif quote_length > 60:
-        font_size_ratio = 0.065
+        font_size_ratio = 0.10925  # 0.095 * 1.15
     else:
-        font_size_ratio = 0.075
+        font_size_ratio = 0.1265   # 0.110 * 1.15
     
-    font = load_font(int(H * font_size_ratio), font_type=font_type)
+    # Use BOLD font for impactful look
+    font = load_font(int(H * font_size_ratio), bold=True, font_type=font_type)
 
     # center area - word wrap
     lines = []
@@ -303,7 +426,7 @@ def overlay_quote(base_img: Image.Image, quote: str, font_type="Montserrat", fon
         lines.append(" ".join(curr))
 
     # Center vertically
-    line_spacing = int(font.size * 0.2)
+    line_spacing = int(font.size * 0.3)  # Slightly increased spacing for better readability
     total_height = len(lines) * font.size + (len(lines) - 1) * line_spacing
     y = (H - total_height) // 2
 
@@ -342,12 +465,16 @@ def generate_infographic(
 
     gemini = get_gemini_client()
 
-    # Build prompt - use custom prompt if provided, otherwise build from parameters
-    if prompt:
-        logger.info(f"📝 Using custom prompt from frontend (length: {len(prompt)} chars)")
+    # Build prompt - ALWAYS use prompt_builder for detailed rules enforcement
+    # Frontend's custom prompt is too simple and bypasses critical rules
+    if prompt and len(prompt) > 1000:
+        # Only use custom prompt if it's detailed (> 1000 chars)
+        logger.info(f"📝 Using custom detailed prompt from frontend (length: {len(prompt)} chars)")
         final_prompt = prompt
     else:
-        logger.info(f"🔧 Building prompt from parameters")
+        if prompt:
+            logger.warning(f"⚠️  Frontend sent simple prompt ({len(prompt)} chars) - IGNORING to enforce detailed rules")
+        logger.info(f"🔧 Building prompt from parameters using prompt_builder for FULL RULE ENFORCEMENT")
         final_prompt = build_prompt(
             infographic_type=infographic_type,
             image_specs=image_specs,
@@ -360,7 +487,12 @@ def generate_infographic(
         )
 
     logger.info(f"🧠 Generating infographic type {infographic_type}")
-    logger.info(f"💬 Final prompt: {final_prompt}")
+    logger.info(f"💬 Final prompt length: {len(final_prompt)} characters")
+    logger.info("="*80)
+    logger.info("FULL PROMPT BEING SENT TO GEMINI:")
+    logger.info("="*80)
+    logger.info(final_prompt)
+    logger.info("="*80)
 
     # Build content parts
     content = [final_prompt]
@@ -388,23 +520,65 @@ def generate_infographic(
         "top_p": 0.9,  # Nucleus sampling for better quality control
     }
     
-    # Add EXTRA reinforcement prompt to prevent text generation
-    text_prevention_reminder = """
+    # Add EXTRA reinforcement prompt to prevent text generation AND floating images AND human elements
+    aggressive_enforcement = """
 
-🚨 CRITICAL REMINDER BEFORE GENERATION:
-- DO NOT add "Infused with..." text at the bottom
-- DO NOT add "Contains..." or "Made with..." captions
-- DO NOT add ingredient descriptions anywhere
-- DO NOT add ANY text, numbers, or words to this photograph
-- This is PURE PRODUCT PHOTOGRAPHY ONLY
-Generate the photograph WITHOUT ANY TEXT ELEMENTS.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚨🚨🚨 ABSOLUTE FINAL ENFORCEMENT - READ THIS BEFORE GENERATING 🚨🚨🚨
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+THIS IMAGE WILL BE 100% REJECTED IF IT CONTAINS:
+
+❌ FLOATING PRODUCT IMAGES - Examples of FORBIDDEN content:
+   • Small watch image in corner (like a product thumbnail)
+   • Inset product photo overlaid on main image
+   • Multiple product views (side by side, collage style)
+   • Product "icon" or "feature image" floating anywhere
+   • ANY separate product image that isn't the main hero product
+   
+❌ ADDITIONAL ITEMS IN BACKGROUND - Examples of FORBIDDEN content:
+   • Props, ingredients, or decorative elements (leaves, flowers, stones)
+   • Other products, bottles, containers, or manufactured items
+   • Accessories, tools, devices, or companion items
+   • Any objects other than the main product
+   • Background should be COMPLETELY CLEAN and EMPTY
+   
+❌ HUMAN BODY PARTS - If gender is NOT selected:
+   • Hand wearing watch → ABSOLUTELY FORBIDDEN
+   • Arm with watch on wrist → ABSOLUTELY FORBIDDEN
+   • Fingers touching or holding product → ABSOLUTELY FORBIDDEN
+   • Any human skin, body parts, or anatomy → ABSOLUTELY FORBIDDEN
+   • Person modeling the product → ABSOLUTELY FORBIDDEN
+
+❌ TEXT ELEMENTS:
+   • "Infused with...", "Contains...", "Made with..." → FORBIDDEN
+   • ANY words, letters, numbers anywhere → FORBIDDEN
+
+✅ WHAT TO GENERATE INSTEAD:
+   • Complete, clean background scene across entire image
+   • ONE product naturally positioned with ample clean space (2.5x product area)
+   • NO small thumbnail images of the product
+   • NO additional items, props, or objects in background
+   • NO hands, arms, or human body parts visible (if gender not selected)
+   • Clean, minimal, professional product photography
+   • Background is completely empty except for the main product
+
+🚨 CRITICAL: If you're thinking about adding:
+- A small product image in the corner → STOP! This is FORBIDDEN
+- Props or decorative elements → STOP! Background must be CLEAN and EMPTY
+- A hand wearing/holding the watch → STOP! This is FORBIDDEN (if gender not selected)
+
+These are STRICTLY FORBIDDEN and will result in 100% rejection.
+
+NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RULES.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
     
-    # Prepend reminder to first prompt element
+    # Prepend aggressive enforcement to first prompt element
     if isinstance(content[0], str):
-        content[0] = content[0] + text_prevention_reminder
+        content[0] = content[0] + aggressive_enforcement
     
-    logger.info("🚨 Added final text prevention reminder to prompt")
+    logger.info("🚨 Added AGGRESSIVE enforcement reminder to prompt (floating images + human elements)")
 
     # Call Gemini with generation config
     response = gemini.generate_content(
@@ -429,45 +603,87 @@ Generate the photograph WITHOUT ANY TEXT ELEMENTS.
     base_img = Image.open(io.BytesIO(ai_image_bytes)).convert("RGB")
     logger.info(f"📐 Gemini base image dimensions: {base_img.size[0]}x{base_img.size[1]} pixels")
     
+    # POST-PROCESSING: Remove any mini floating product images that Gemini added
+    base_img = remove_mini_product_images(base_img, corner_threshold=0.25)
+    
     # NOTE: We do NOT resize images to prevent blur.
     # Gemini generates at its native resolution and we keep it.
     logger.info(f"ℹ️  No resizing will be applied - keeping Gemini's native output")
+    
+    # Store reference to first product image for HTML overlay (40/60 layout)
+    product_img = None
+    if input_images and len(input_images) > 0:
+        try:
+            product_img = Image.open(io.BytesIO(input_images[0])).convert("RGBA")
+            logger.info(f"📦 Product image loaded: {product_img.size}")
+        except Exception as e:
+            logger.warning(f"⚠️  Could not load product image: {e}")
 
     # Apply overlay using new modular overlay engine
     if overlay_type and overlay_data:
         logger.info(f"🎨 Applying MODULAR overlay engine - Type: {overlay_type}")
         logger.info(f"🎨 Overlay data keys: {list(overlay_data.keys())}")
         
-        # Prepare theme for overlay
-        theme_config = {
-            'accent_color': (255, 107, 107),  # Default coral
-            'text_color': (255, 255, 255),     # White text
-            'bg_overlay': (0, 0, 0, 180)       # Semi-transparent black
-        }
+        # Check if HTML overlay should be used
+        use_html = USE_HTML_OVERLAY and HTML_OVERLAY_AVAILABLE
+        logger.info(f"🎭 HTML Overlay Mode: {'ENABLED ✨' if use_html else 'DISABLED (using PIL)'}")
         
-        # Parse font color if provided
-        font_color_str = attributes.get('font_color', '#FFFFFF')
-        if font_color_str and font_color_str.startswith('#'):
-            try:
-                r = int(font_color_str[1:3], 16)
-                g = int(font_color_str[3:5], 16)
-                b = int(font_color_str[5:7], 16)
-                theme_config['text_color'] = (r, g, b)
-            except:
-                pass
-        
-        # Image specs for layout hints
-        # No preferred zone - let intelligent zone detector analyze image and find best position
-        image_specs_layout = {}
-        
-        final_img = apply_infographic_overlay(
-            base_image=base_img,
-            overlay_type=overlay_type,
-            overlay_data=overlay_data,
-            theme=theme_config,
-            image_specs=image_specs_layout
-        )
-        logger.info(f"✅ Modular overlay applied successfully - Final dimensions: {final_img.size}")
+        if use_html:
+            # NEW APPROACH: HTML/Playwright rendering
+            logger.info("🚀 Using HTML/Playwright rendering approach")
+            
+            # Convert overlay data to standardized format
+            html_data = convert_overlay_data_to_html_format(overlay_type, overlay_data)
+            
+            # Extract theme color from attributes
+            theme_color = attributes.get('theme_color', '#e98ea1')
+            # Only use font_color as theme accent if it's an explicit non-empty hex
+            font_color_val = attributes.get('font_color', '')
+            if font_color_val and isinstance(font_color_val, str) and font_color_val.startswith('#') and len(font_color_val) >= 4:
+                theme_color = font_color_val
+            
+            final_img = apply_html_overlay(
+                base_image=base_img,
+                product_image=product_img,
+                overlay_data=html_data,
+                theme_color=theme_color,
+                font_family=f"'{font_type or 'Montserrat'}', sans-serif"
+            )
+            logger.info(f"✅ HTML overlay applied - Final dimensions: {final_img.size}")
+        else:
+            # LEGACY APPROACH: PIL-based overlay
+            logger.info("🎨 Using legacy PIL-based overlay rendering")
+            
+            # Prepare theme for overlay
+            theme_config = {
+                'accent_color': (255, 107, 107),  # Default coral
+                'text_color': (255, 255, 255),     # White text
+                'bg_overlay': (0, 0, 0, 180)       # Semi-transparent black
+            }
+            
+            # Parse font color if provided
+            font_color_str = attributes.get('font_color', '#FFFFFF')
+            if font_color_str and font_color_str.startswith('#'):
+                try:
+                    r = int(font_color_str[1:3], 16)
+                    g = int(font_color_str[3:5], 16)
+                    b = int(font_color_str[5:7], 16)
+                    theme_config['text_color'] = (r, g, b)
+                except:
+                    pass
+            
+            # Image specs for layout hints
+            # No preferred zone - let intelligent zone detector analyze image and find best position
+            image_specs_layout = {}
+            
+            final_img = apply_infographic_overlay(
+                base_image=base_img,
+                overlay_type=overlay_type,
+                overlay_data=overlay_data,
+                theme=theme_config,
+                image_specs=image_specs_layout
+            )
+            logger.info(f"✅ PIL overlay applied successfully - Final dimensions: {final_img.size}")
     elif overlay_text:
         # Fallback to legacy overlay for backward compatibility (only if new overlay wasn't used)
         logger.info(f"🎨 Using LEGACY overlay for type {infographic_type}")
@@ -492,7 +708,49 @@ Generate the photograph WITHOUT ANY TEXT ELEMENTS.
     output_size = len(b64) * 3 / 4  # Approximate size in bytes
     logger.info(f"✅ Final ultra-HQ JPEG encoded: ~{int(output_size/1024)} KB (base64: {len(b64)} chars)")
 
+    # ── Upload to Google Cloud Storage ────────────────────────────────
+    # Generate filename with infographic info and timestamp
+    infographic_type_names = {
+        1: "use_cases",
+        2: "ingredients",
+        3: "statistics",
+        4: "quote",
+        5: "comparison"
+    }
+    type_name = infographic_type_names.get(infographic_type, "unknown")
+    product = attributes.get("product", "product").replace(" ", "_")[:30]
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    image_filename = f"infographic_{type_name}_{product}_{timestamp}.jpg"
+    
+    # Upload to GCS with subfolder structure
+    gcs_url = upload_image_from_pil(
+        final_img,
+        image_name=image_filename,
+        subfolder=f"infographics/{type_name}",
+        format="JPEG"
+    )
+    
+    if gcs_url:
+        logger.info(f"☁️  Image saved to GCS: {gcs_url}")
+    else:
+        logger.warning("⚠️  Failed to upload to GCS, but returning image to client")
+
+    # ── Log to BigQuery ────────────────────────────────────────
+    email = attributes.get("email", "unknown@example.com")
+    seller_name = attributes.get("seller", "")
+    sku = attributes.get("asin", "")
+    
+    insert_imagen_data(
+        email=email,
+        seller_name=seller_name,
+        sku=sku,
+        gcs_link=gcs_url if gcs_url else "Failed to upload",
+        status="Unapproved",
+        timestamp=datetime.utcnow()
+    )
+
     return {
         "success": True,
-        "image": b64
+        "image": b64,
+        "gcs_url": gcs_url
     }

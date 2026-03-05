@@ -1122,6 +1122,96 @@ function SellerAllocationPage() {
             </div>
           </div>
         </div>
+
+        {/* Divider */}
+        <div style={{
+          height: '1px',
+          background: isDarkMode 
+            ? 'linear-gradient(90deg, transparent 0%, rgba(0, 255, 200, 0.3) 50%, transparent 100%)' 
+            : 'linear-gradient(90deg, transparent 0%, rgba(14, 165, 233, 0.3) 50%, transparent 100%)',
+          margin: '40px 0'
+        }} />
+
+        {/* Quick Access: Listro Prism Image-Only Mode */}
+        <div style={{
+          ...styles.prismSection,
+          background: isDarkMode 
+            ? 'linear-gradient(135deg, rgba(0, 20, 40, 0.8) 0%, rgba(5, 40, 60, 0.6) 100%)' 
+            : 'linear-gradient(135deg, rgba(240, 250, 255, 0.8) 0%, rgba(225, 245, 255, 0.6) 100%)',
+          border: isDarkMode ? '2px solid rgba(0, 217, 255, 0.4)' : '2px solid rgba(14, 165, 233, 0.4)',
+          boxShadow: isDarkMode 
+            ? '0 8px 32px rgba(0, 217, 255, 0.15)' 
+            : '0 6px 20px rgba(14, 165, 233, 0.12)'
+        }}>
+          <div style={styles.prismContent}>
+            <div style={styles.prismTextBox}>
+              {/* Decorative Sparkle with Title on Same Line */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                marginBottom: '8px'
+              }}>
+                <span style={{
+                  fontSize: '2.8rem',
+                  lineHeight: '1',
+                  flexShrink: 0
+                }}>
+                  ✨
+                </span>
+                <h3 style={{
+                  ...styles.prismTitle,
+                  color: isDarkMode ? '#00ffc8' : '#0ea5e9',
+                  margin: 0
+                }}>
+                  Don't Want to Add Text to Images?
+                </h3>
+              </div>
+              <p style={{
+                ...styles.prismSubtitle,
+                color: isDarkMode ? '#00d9ff' : '#0ea5e9',
+                marginBottom: '4px'
+              }}>
+                Try Listro Prism
+              </p>
+              <p style={{
+                ...styles.prismDescription,
+                color: isDarkMode ? '#a8a8a8' : '#556b7d'
+              }}>
+                Create stunning, high-quality product images without the complexity of text overlays. Perfect for clean product showcases, lifestyle photography, and ready-to-use marketing assets.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/image-only', { state: { email } })}
+              style={{
+                ...styles.prismButton,
+                background: isDarkMode 
+                  ? 'linear-gradient(135deg, #00ffc8 0%, #00b4ff 100%)' 
+                  : 'linear-gradient(135deg, #0ea5e9 0%, #00b4ff 100%)',
+                color: '#000',
+                boxShadow: isDarkMode 
+                  ? '0 8px 32px rgba(0, 255, 200, 0.35)' 
+                  : '0 6px 20px rgba(14, 165, 233, 0.3)'
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = 'translateY(-3px)';
+                e.currentTarget.style.boxShadow = isDarkMode
+                  ? '0 12px 40px rgba(0, 255, 200, 0.5)'
+                  : '0 8px 28px rgba(14, 165, 233, 0.45)';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = isDarkMode 
+                  ? '0 8px 32px rgba(0, 255, 200, 0.35)' 
+                  : '0 6px 20px rgba(14, 165, 233, 0.3)';
+              }}
+              title="Open Listro Prism - Skip to image generation"
+            >
+              <span style={{ fontSize: '1.1rem', marginRight: '8px' }}>⚡</span>
+              Launch Prism
+            </button>
+          </div>
+        </div>
       </div>
 
       <style>{`
@@ -1588,6 +1678,69 @@ const styles = {
     color: '#b0b0b0',
     lineHeight: '1.6',
     margin: 0
+  },
+  prismSection: {
+    borderRadius: '16px',
+    padding: '40px',
+    marginTop: '48px',
+    marginBottom: '60px',
+    transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
+    position: 'relative',
+    overflow: 'hidden'
+  },
+  prismContent: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '48px',
+    justifyContent: 'space-between',
+    position: 'relative',
+    zIndex: 2
+  },
+  prismTextBox: {
+    flex: 1,
+    minWidth: '320px'
+  },
+  prismTitle: {
+    fontSize: '2.2rem',
+    fontWeight: '800',
+    letterSpacing: '-1px',
+    marginBottom: '8px',
+    lineHeight: '1.2',
+    fontFamily: '"Inter", sans-serif'
+  },
+  prismSubtitle: {
+    fontSize: '1.1rem',
+    fontWeight: '700',
+    letterSpacing: '0.5px',
+    marginBottom: '16px',
+    fontFamily: '"Inter", sans-serif'
+  },
+  prismDescription: {
+    fontSize: '0.95rem',
+    lineHeight: '1.8',
+    margin: 0,
+    fontFamily: '"Inter", sans-serif',
+    fontWeight: '400'
+  },
+  prismButton: {
+    border: 'none',
+    color: '#000',
+    padding: '14px 40px',
+    fontSize: '0.95rem',
+    fontWeight: '700',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    transition: 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+    whiteSpace: 'nowrap',
+    letterSpacing: '0.6px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+    flexShrink: 0,
+    textShadow: '0 1px 4px rgba(0, 0, 0, 0.15)',
+    fontFamily: '"Inter", sans-serif',
+    textTransform: 'uppercase'
   }
 };
 

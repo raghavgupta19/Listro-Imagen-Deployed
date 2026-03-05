@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Infographic</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+
+/* ── CSS VARS (set by Jinja2 before render) ─────────────────────────── */
+:root {
+    --theme: {{ theme_color }};
+
+    {% if layout and layout.is_dark_background %}
+    --panel-bg:     rgba(6, 8, 14, 0.72);
+    --pill-bg:      rgba(255, 255, 255, 0.08);
+    --pill-border:  rgba(255, 255, 255, 0.20);
+    --text-h:       #ffffff;
+    --text-body:    rgba(255, 255, 255, 0.95);
+    --kicker-color: var(--theme);
+    {% else %}
+    --panel-bg:     rgba(250, 250, 255, 0.88);
+    --pill-bg:      rgba(0, 0, 0, 0.05);
+    --pill-border:  rgba(0, 0, 0, 0.12);
+    --text-h:       rgba(10, 10, 20, 0.95);
+    --text-body:    rgba(15, 15, 25, 0.90);
+    --kicker-color: var(--theme);
+    {% endif %}
+
+    --font: 'Montserrat', sans-serif;
+}
+
+/* ── RESET ───────────────────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font); overflow: hidden; background: transparent; }
+
+/* ── FULL-CANVAS BACKGROUND ──────────────────────────────────────────── */
+.canvas {
+    position: relative;
+    width:  2000px;
+    height: 2000px;
+    background-image:    url('{{ background_image_data }}');
+    background-size:     cover;
+    background-position: center;
+    background-repeat:   no-repeat;
+    overflow: hidden;
+}
+
+/* ── PANEL (safe zone, auto-positioned by layout engine) ─────────────── */
+.panel {
+    {% if layout %}
+    position: absolute;
+    left:   {{ layout.text_zone.x }}px;
+    top:    {{ layout.text_zone.y }}px;
+    width:  {{ layout.text_zone.width }}px;
+    min-height: 200px;  /* auto-adjust to content */
+    max-height: {{ layout.text_zone.height }}px;  /* never overflow zone */
+    {% else %}
+    position: absolute;
+    left: 60px; top: 60px;
+    width: 860px; 
+    min-height: 200px;
+    max-height: 1880px;
+    {% endif %}
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: {% if layout and layout.layout_orientation == 'vertical' %}20px{% else %}28px{% endif %};
+    padding: {% if layout and layout.layout_orientation == 'vertical' %}42px 52px{% else %}56px 60px{% endif %};
+
+    /* Frosted glass panel — readable over ANY background */
+    background: var(--panel-bg);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border-radius: 36px;
+
+    /* Theme accent: top border stripe */
+    border-top: 6px solid var(--theme);
+
+    /* Subtle inner highlight only — no outward shadow to avoid bleed into product */
+    box-shadow: 0 2px 0 rgba(255,255,255,0.07) inset;
+}
+
+/* ── AMBIENT GLOW (decorative) ───────────────────────────────────────── */
+.panel::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 36px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.10);
+    pointer-events: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/*  HEADLINE BLOCK                                                        */
+/* ══════════════════════════════════════════════════════════════════════ */
+.headline-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    z-index: 2;
+}
+
+/* small all-caps label above the headline */
+.kicker {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--kicker-color);
+    margin-bottom: 14px;
+    opacity: 0.85;
+}
+
+/* main big headline */
+.headline {
+    font-size: {% if layout and layout.layout_orientation == 'vertical' %}68px{% else %}82px{% endif %};
+    font-weight: 900;
+    line-height: 0.96;
+    letter-spacing: -2px;
+    text-transform: uppercase;
+    color: var(--text-h);
+    word-break: break-word;
+    hyphens: auto;
+}
+
+/* last word picks up theme colour */
+.headline .hl-accent {
+    color: var(--theme);
+}
+
+/* decorative rule below headline */
+.hl-rule {
+    margin-top: 20px;
+    width: 100px;
+    height: 5px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--theme) 0%, transparent 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/*  FEATURE PILLS                                                         */
+/* ══════════════════════════════════════════════════════════════════════ */
+.features {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    position: relative;
+    z-index: 2;
+}
+
+/* ── SINGLE PILL ─────────────────────────────────────────────────────── */
+.pill {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+
+    padding: 18px 28px 18px 18px;
+
+    background: var(--pill-bg);
+    border: 1.5px solid var(--pill-border);
+    border-radius: 100px;          /* full capsule */
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    position: relative;
+    overflow: hidden;
+}
+
+/* subtle left accent inside pill */
+.pill::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 14%; bottom: 14%;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--theme);
+    opacity: 0.7;
+}
+
+/* ── ICON CIRCLE ─────────────────────────────────────────────────────── */
+.icon-circle {
+    flex-shrink: 0;
+    width:  {% if layout and layout.layout_orientation == 'vertical' %}56px{% else %}70px{% endif %};
+    height: {% if layout and layout.layout_orientation == 'vertical' %}56px{% else %}70px{% endif %};
+    border-radius: 50%;             /* perfect circle */
+
+    background: linear-gradient(
+        145deg,
+        var(--theme) 0%,
+        color-mix(in srgb, var(--theme) 65%, #000) 100%
+    );
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 17px;
+
+    box-shadow:
+        0 6px 20px color-mix(in srgb, var(--theme) 45%, transparent),
+        inset 0 1px 0 rgba(255,255,255,0.28);
+}
+
+/* SVG inside circle — always white strokes/fills */
+.icon-circle svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.icon-circle svg *                        { stroke: #ffffff !important; color: #ffffff !important; }
+.icon-circle svg [fill]:not([fill="none"]){ fill: #ffffff !important; }
+.icon-circle svg polyline,
+.icon-circle svg polygon,
+.icon-circle svg path,
+.icon-circle svg circle,
+.icon-circle svg rect,
+.icon-circle svg line                     { stroke: #ffffff !important; }
+
+/* fallback: show a white checkmark if no icon SVG */
+.icon-circle.no-svg::after {
+    content: '✓';
+    color: #ffffff;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+/* ── PILL TEXT ───────────────────────────────────────────────────────── */
+.pill-text {
+    flex: 1;
+    font-size: {% if layout and layout.layout_orientation == 'vertical' %}28px{% else %}34px{% endif %};
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-body);
+    letter-spacing: -0.3px;
+}
+
+
+
+    </style>
+</head>
+<body>
+<div class="canvas">
+
+    <!-- ══ PANEL (auto-positioned to safe zone) ══ -->
+    <div class="panel">
+
+        <!-- ── HEADLINE ─────────────────────────────────────────────── -->
+        {% if headline %}
+        <div class="headline-block">
+            <div class="kicker">Key Features</div>
+            <div class="headline">
+                {% set words = headline.upper().split() %}
+                {% if words | length > 1 %}
+                    {% for w in words[:-1] %}{{ w }}{% if not loop.last %} {% endif %}{% endfor %} <span class="hl-accent">{{ words[-1] }}</span>
+                {% else %}
+                    <span class="hl-accent">{{ words[0] }}</span>
+                {% endif %}
+            </div>
+            <div class="hl-rule"></div>
+        </div>
+        {% endif %}
+
+        <!-- ── FEATURE PILLS ────────────────────────────────────────── -->
+        {% if bullets %}
+        <div class="features">
+            {% for bullet in bullets %}
+            {% set txt = bullet.text | default('') | trim %}
+            {% if txt %}
+            <div class="pill">
+                <div class="icon-circle {% if not bullet.get('icon_svg_content') %}no-svg{% endif %}">
+                    {% if bullet.get('icon_svg_content') %}
+                    {{ bullet.icon_svg_content | safe }}
+                    {% endif %}
+                </div>
+                <span class="pill-text">{{ txt }}</span>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    </div><!-- /panel -->
+
+</div><!-- /canvas -->
+</body>
+</html>

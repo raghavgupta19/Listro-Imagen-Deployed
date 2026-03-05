@@ -1,0 +1,187 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                                                                            ║
+║           GCS FOLDER SETUP - QUICK REFERENCE                              ║
+║           Listro Imagen - Imagen_Images Folder Creation                   ║
+║                                                                            ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+📋 PREREQUISITES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Before starting, you need:
+
+1. Service Account JSON from Google Cloud Console
+   └─ If you don't have it, create one:
+      • Go to: https://console.cloud.google.com/iam-admin/serviceaccounts
+      • Create service account (name: listro-imagen-service)
+      • Generate JSON key
+      • Download the file
+
+2. Your bucket must exist
+   └─ Bucket name: listro-image-store
+   └─ Project: ops-excellence
+   └─ Check: https://console.cloud.google.com/storage/
+
+
+🚀 SETUP IN 3 EASY STEPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: Place Service Account File
+────────────────────────────────────
+
+Copy your service-account.json to:
+  /home/ashutoshsingh/listro-imagen/backend/service-account.json
+
+Command:
+  cp /your/path/service-account.json \
+     /home/ashutoshsingh/listro-imagen/backend/
+
+Verify:
+  ls -la /home/ashutoshsingh/listro-imagen/backend/service-account.json
+
+
+STEP 2: Run Setup Script
+────────────────────────
+
+Commands:
+  cd /home/ashutoshsingh/listro-imagen
+  source .venv/bin/activate
+  cd backend
+  python setup_gcs_folders.py
+
+What it does:
+  ✅ Verifies service account credentials
+  ✅ Connects to your GCS bucket
+  ✅ Creates Imagen_Images folder
+  ✅ Creates 6 subfolders for organized storage
+  ✅ Verifies everything was created
+
+
+STEP 3: Verify in Cloud Console
+────────────────────────────────
+
+1. Open: https://console.cloud.google.com/storage/edit-bucket/listro-image-store?project=ops-excellence
+2. Look for "Imagen_Images" folder
+3. Expand it to see:
+   • main-images/
+   • infographics/use_cases/
+   • infographics/ingredients/
+   • infographics/statistics/
+   • infographics/quote/
+   • infographics/comparison/
+
+
+📊 FOLDER STRUCTURE CREATED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After setup, your bucket will look like:
+
+  listro-image-store (bucket)
+  └── Imagen_Images/
+      ├── main-images/
+      │   └── (main product images)
+      └── infographics/
+          ├── use_cases/
+          ├── ingredients/
+          ├── statistics/
+          ├── quote/
+          └── comparison/
+
+
+✅ EXPECTED OUTPUT FROM SCRIPT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ Found service account file: ...
+✅ GCS client initialized successfully
+✅ Bucket exists: listro-image-store
+✅ Created folder: Imagen_Images/
+✅ Created folder: Imagen_Images/main-images/
+✅ Created folder: Imagen_Images/infographics/use_cases/
+✅ Created folder: Imagen_Images/infographics/ingredients/
+✅ Created folder: Imagen_Images/infographics/statistics/
+✅ Created folder: Imagen_Images/infographics/quote/
+✅ Created folder: Imagen_Images/infographics/comparison/
+✅ Found 7 folders/objects
+✅ SETUP COMPLETE!
+
+
+🎯 AFTER SETUP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Start backend:
+   cd /home/ashutoshsingh/listro-imagen
+   source .venv/bin/activate
+   python backend/main.py
+
+2. Open frontend and generate images
+
+3. Images automatically upload to:
+   Imagen_Images/main-images/ (for main images)
+   Imagen_Images/infographics/{type}/ (for infographics)
+
+
+🐛 COMMON ISSUES & SOLUTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Issue: "Service account file not found"
+Solution:
+  • Make sure service-account.json is in: backend/
+  • Check filename is EXACTLY: service-account.json
+  • Command to copy: cp /your/file/path/service-account.json ./backend/
+
+Issue: "Bucket does not exist"
+Solution:
+  • Verify bucket name: listro-image-store
+  • Check in Cloud Storage console
+  • Verify service account has access to bucket
+
+Issue: "Permission denied"
+Solution:
+  • Check IAM roles for service account
+  • Required roles:
+    - storage.objectCreator
+    - storage.objectViewer
+    OR
+    - storage.admin
+
+Issue: "No folders appear after running script"
+Solution:
+  • Script may have succeeded but folders are hidden
+  • Refresh Cloud Storage console (F5)
+  • Check inside bucket for Imagen_Images/
+  • Check backend logs for any errors
+
+
+📚 FILES PROVIDED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Setup Script:
+  └─ backend/setup_gcs_folders.py (run this!)
+
+Documentation:
+  ├─ QUICK_SETUP_GCS.txt (this file)
+  ├─ GCS_FOLDER_SETUP.md (detailed guide)
+  ├─ GCS_READY_TO_USE.md (comprehensive)
+  └─ GCS_SETUP_GUIDE.md (full reference)
+
+
+✨ TIMELINE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Step 1 (Place service account):    < 1 minute
+Step 2 (Run setup script):          ~30 seconds
+Step 3 (Verify in console):         ~1 minute
+                                   ─────────────
+Total:                             ~2-3 minutes
+
+
+═══════════════════════════════════════════════════════════════════════════════
+
+READY? Let's do it!
+
+1. Copy service-account.json to backend/
+2. Run: python setup_gcs_folders.py
+3. Check Cloud Storage console
+4. Start generating images!
+
+═══════════════════════════════════════════════════════════════════════════════

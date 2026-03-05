@@ -1,4 +1,11 @@
-const API_BASE_URL = import.meta.env.VITE_PYTHON_API_URL || 'http://localhost:7001';
+const API_BASE_URL = import.meta.env.VITE_PYTHON_API_URL || 'https://listro-imagen-py-backend-648176215467.asia-south1.run.app';
+
+/**
+ * Simple headers for public API
+ */
+function getHeaders() {
+  return { 'Content-Type': 'application/json' };
+}
 
 /**
  * Generate infographic image

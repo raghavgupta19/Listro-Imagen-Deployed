@@ -59,6 +59,43 @@ def detect_category(attributes):
     
     return DefaultCategory
 
+@generate_bp.route('/api/generate', methods=['POST'])
+def generate_generic():
+    """
+    Generic generate endpoint that extracts infographic_type from request body
+    Redirects to the specific type handler
+    """
+    try:
+        # Check if it's FormData or JSON
+        if request.is_json:
+            data = request.json
+            infographic_type = data.get('infographic_type')
+        else:
+            # FormData from frontend
+            infographic_type = request.form.get('infographic_type')
+        
+        if not infographic_type:
+            return jsonify({
+                'success': False,
+                'error': 'infographic_type is required'
+            }), 400
+        
+        # Validate infographic type
+        if infographic_type not in INFOGRAPHIC_HANDLERS:
+            return jsonify({
+                'success': False,
+                'error': f'Invalid infographic type. Must be one of: {", ".join(INFOGRAPHIC_HANDLERS.keys())}'
+            }), 400
+        
+        # Forward to the specific handler
+        return generate_infographic(infographic_type)
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 @generate_bp.route('/api/generate/<infographic_type>', methods=['POST'])
 def generate_infographic(infographic_type):
     """

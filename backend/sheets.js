@@ -17,15 +17,19 @@ let auth = null;
 async function initializeAuth() {
   if (!auth) {
     const serviceAccountPath = path.join(__dirname, 'service-account.json');
-    const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-    
-    auth = new google.auth.GoogleAuth({
-      credentials: serviceAccount,
-      scopes: [
-        'https://www.googleapis.com/auth/spreadsheets.readonly',
-        'https://www.googleapis.com/auth/spreadsheets'
-      ]
-    });
+    const scopes = [
+      'https://www.googleapis.com/auth/spreadsheets.readonly',
+      'https://www.googleapis.com/auth/spreadsheets'
+    ];
+
+    if (fs.existsSync(serviceAccountPath) && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+      // Local dev: use the service account JSON file explicitly
+      const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
+      auth = new google.auth.GoogleAuth({ credentials: serviceAccount, scopes });
+    } else {
+      // Cloud Run / GOOGLE_APPLICATION_CREDENTIALS set → ADC handles it
+      auth = new google.auth.GoogleAuth({ scopes });
+    }
   }
   return auth;
 }

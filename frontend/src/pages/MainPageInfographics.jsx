@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { generateInfographic } from '../api/imageGenerationApi';
 
 function MainPageInfographics() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [email, setEmail] = useState(null);
   const [seller, setSeller] = useState('');
   const [asin, setAsin] = useState('');
@@ -443,6 +444,17 @@ function MainPageInfographics() {
     e.target.style.height = e.target.scrollHeight + 'px';
   };
 
+  const goToImageOnlyMode = () => {
+    navigate('/image-only', {
+      state: {
+        email,
+        seller: location.state?.seller || seller,
+        asins:  location.state?.asins  || [asin],
+        workType: location.state?.workType || workType,
+      }
+    });
+  };
+
   return (
     <div style={styles.mainContainer}>
       {/* Header */}
@@ -474,6 +486,32 @@ function MainPageInfographics() {
               fontSize: '0.9rem'
             }}>Not logged in</p>
           )}
+          {/* ── Only Image Mode Toggle ── */}
+          <button
+            onClick={goToImageOnlyMode}
+            style={{
+              background: 'linear-gradient(90deg, #ff6b35, #ff9500)',
+              color: '#fff',
+              border: 'none',
+              padding: '8px 16px',
+              borderRadius: '20px',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: '700',
+              letterSpacing: '0.4px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 0 16px rgba(255,107,53,0.4)',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseOver={e => { e.currentTarget.style.boxShadow = '0 0 28px rgba(255,107,53,0.7)'; e.currentTarget.style.transform = 'scale(1.04)'; }}
+            onMouseOut={e  => { e.currentTarget.style.boxShadow = '0 0 16px rgba(255,107,53,0.4)'; e.currentTarget.style.transform = 'scale(1)'; }}
+            title="Switch to Image-Only mode (no text overlay)"
+          >
+            📷 Only Image
+          </button>
+
           <button 
             onClick={() => setIsDarkMode(!isDarkMode)}
             style={styles.themeToggle}
@@ -777,6 +815,7 @@ function MainPageInfographics() {
                     style={styles.themeSelect}
                   >
                     <option value="">Select Background Effect</option>
+                    <option value="solid-color-background">Solid Color Background</option>
                     <option value="soft-light">Soft Light</option>
                     <option value="sunlight-glow">Sunlight Glow</option>
                     <option value="moonlight">Moonlight</option>

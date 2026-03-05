@@ -1,0 +1,51 @@
+# ─────────────────────────────────────────────────────────
+# Listro Imagen — Python Flask Backend
+# Cloud Run · asia-south1
+# ─────────────────────────────────────────────────────────
+FROM python:3.12-slim AS base
+
+WORKDIR /app
+
+# ── System dependencies ───────────────────────────────────
+# libcairo2        → cairosvg (SVG icon rendering)
+# libpango*        → text layout in cairosvg
+# libglib2.0-0     → transitive dep of cairo
+# libffi-dev       → cffi bindings
+# gcc              → some packages build from source
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libcairo2 \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libglib2.0-0 \
+    libffi-dev \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Python dependencies ───────────────────────────────────
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# NOTE: Playwright browser binaries are NOT installed here.
+# Set USE_HTML_OVERLAY=false in Cloud Run env to disable playwright usage.
+
+# ── Application code ──────────────────────────────────────
+# COPY everything including service-account.json for Gemini API authentication
+# On Cloud Run, the service account credentials are needed to call Gemini API
+COPY . .
+
+# ── Runtime ───────────────────────────────────────────────
+# Cloud Run injects $PORT (default 8080). Gunicorn binds to it.
+# 2 workers · 300s timeout (image generation can take ~60s)
+ENV PORT=8080
+ENV USE_HTML_OVERLAY=false
+ENV PYTHONUNBUFFERED=1
+
+EXPOSE 8080
+
+CMD exec gunicorn \
+    --bind "0.0.0.0:$PORT" \
+    --workers 2 \
+    --timeout 300 \
+    --access-logfile - \
+    --error-logfile - \
+    "app:create_app()"
