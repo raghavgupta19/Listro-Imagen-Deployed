@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent-color: {
+                    {
+                    theme_color or '#e98ea1'
+                }
+            }
+
+            ;
+
+            --text-color: {
+                    {
+                    text_color or '#ffffff'
+                }
+            }
+
+            ;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 2000px;
+            height: 2000px;
+            overflow: hidden;
+            font-family: 'Oswald', sans-serif;
+        }
+
+        .canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-image: url('{{ background_image_data }}');
+            background-size: cover;
+            display: flex;
+            align-items: center;
+            padding: 150px;
+            box-sizing: border-box;
+            justify-content: flex-start;
+        }
+
+        .canvas.pos-right {
+            justify-content: flex-start;
+        }
+
+        .canvas.pos-left {
+            justify-content: flex-end;
+        }
+
+        .checklist-panel {
+            width: 900px;
+            background: linear-gradient(135deg, rgba(15, 15, 15, 0.8) 0%, rgba(30, 30, 30, 0.6) 100%);
+            backdrop-filter: blur(30px);
+            padding: 100px 80px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 40px 0 120px rgba(0, 0, 0, 0.6);
+            animation: slideIn 1s ease-out;
+        }
+
+        .title {
+            font-size: 110px;
+            color: var(--text-color);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 80px;
+            border-bottom: 6px solid var(--accent-color);
+            display: inline-block;
+            padding-bottom: 20px;
+        }
+
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+
+        .check-icon {
+            width: 90px;
+            height: 90px;
+            background: var(--accent-color);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 10px 30px rgba(233, 142, 161, 0.3);
+        }
+
+        .check-icon svg {
+            width: 50px;
+            height: 50px;
+            fill: #000;
+        }
+
+        .text {
+            font-size: 70px;
+            color: var(--text-color);
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-100px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas pos-{{ position or 'right' }}">
+        <div class="checklist-panel">
+            <div class="title">Key Benefits</div>
+            {% for item in bullets %}
+            <div class="item">
+                <div class="check-icon">
+                    {{ item.icon_svg_content | safe }}
+                </div>
+                <div class="text">{{ item.text }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+
+</html>

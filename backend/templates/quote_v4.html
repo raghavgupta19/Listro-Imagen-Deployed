@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Vollkorn:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent-color: {
+                    {
+                    theme_color or '#e98ea1'
+                }
+            }
+
+            ;
+
+            --text-color: {
+                    {
+                    text_color or '#ffffff'
+                }
+            }
+
+            ;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 2000px;
+            height: 2000px;
+            overflow: hidden;
+            font-family: 'Vollkorn', serif;
+        }
+
+        .canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-image: url('{{ background_image_data }}');
+            background-size: cover;
+            display: flex;
+            align-items: center;
+            padding: 150px;
+            box-sizing: border-box;
+            justify-content: flex-start;
+        }
+
+        .canvas.pos-right {
+            justify-content: flex-start;
+        }
+
+        .canvas.pos-left {
+            justify-content: flex-end;
+        }
+
+        .canvas.pos-bottom {
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .editorial-box {
+            max-width: 850px;
+            border-left: 15px solid var(--accent-color);
+            padding-left: 80px;
+            position: relative;
+        }
+
+        .label {
+            font-size: 45px;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            margin-bottom: 50px;
+            font-weight: 700;
+        }
+
+        .main-quote {
+            font-size: {
+                    {
+                    '80px' if headline|length>100 else '110px'
+                }
+            }
+
+            ;
+            color: var(--text-color);
+            line-height: 1.2;
+            font-style: italic;
+            margin-bottom: 60px;
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .footer {
+            font-size: 50px;
+            color: var(--text-color);
+            opacity: 0.8;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .footer::before {
+            content: '';
+            width: 100px;
+            height: 2px;
+            background: var(--accent-color);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas pos-{{ position or 'right' }}">
+        <div class="editorial-box">
+            <div class="label">Featured Story</div>
+            <div class="main-quote">“{{ headline }}”</div>
+            {% if author %}
+            <div class="footer">{{ author }}</div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+
+</html>

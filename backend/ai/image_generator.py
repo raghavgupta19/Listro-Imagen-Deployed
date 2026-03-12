@@ -465,6 +465,45 @@ def generate_infographic(
 
     gemini = get_gemini_client()
 
+    # ── ROTATION & POSITIONING LOGIC ──
+    # Select variation based on timestamp to ensure rotation
+    import time
+    timestamp_ms = int(time.time() * 1000)
+    variation_id = (timestamp_ms % 5) # 0-4
+    
+    # Selection of template and positioning based on infographic type
+    selected_template = ""
+    suggested_position = "right" # Default fallback
+    
+    if overlay_type in ['marketing_quotes', 'marketing_quote']:
+        # V1: Center text (needs product TOP or BOTTOM) -> Use BOTTOM
+        # V2: Left text panel -> Needs product RIGHT
+        # V3: Top header/text -> Needs product BOTTOM
+        # V4: Left text (editorial) -> Needs product RIGHT
+        # V5: Diagonal/Left -> Needs product RIGHT
+        templates = ['quote_v1.html', 'quote_v2.html', 'quote_v3.html', 'quote_v4.html', 'quote_v5.html']
+        positions = ['bottom', 'right', 'bottom', 'right', 'right']
+        selected_template = templates[variation_id]
+        suggested_position = positions[variation_id]
+        logger.info(f"🎭 Rotation: Quote Variation {variation_id+1} -> {selected_template} (Pos: {suggested_position})")
+    elif overlay_type in ['use_cases', 'use_case']:
+        # V1: Bottom product (bubbles above) -> Needs BOTTOM
+        # V2: Right checklist -> Needs LEFT (Wait, template might be Left-aligned checklist)
+        # Let's check template use_case_v2 - typically checklist is Left
+        # use_case_v1: usually centered/bubble
+        # use_case_v2: checklist (Left) -> Needs product RIGHT
+        # use_case_v3: grid -> flexible but often Top-heavy -> Needs product BOTTOM
+        # use_case_v4: numbered (Left) -> Needs product RIGHT
+        # use_case_v5: split (Left panel) -> Needs product RIGHT
+        templates = ['use_case_v1.html', 'use_case_v2.html', 'use_case_v3.html', 'use_case_v4.html', 'use_case_v5.html']
+        positions = ['bottom', 'right', 'bottom', 'right', 'right']
+        selected_template = templates[variation_id]
+        suggested_position = positions[variation_id]
+        logger.info(f"📊 Rotation: Use Case Variation {variation_id+1} -> {selected_template} (Pos: {suggested_position})")
+    else:
+        # For other types, use standard default positioning
+        suggested_position = "right"
+
     # Build prompt - ALWAYS use prompt_builder for detailed rules enforcement
     # Frontend's custom prompt is too simple and bypasses critical rules
     if prompt and len(prompt) > 1000:
@@ -484,6 +523,7 @@ def generate_infographic(
             action=action,
             font_type=font_type,
             inspirational_tags=inspirational_tags,
+            position=suggested_position  # Pass the dynamic position
         )
 
     logger.info(f"🧠 Generating infographic type {infographic_type}")
@@ -642,6 +682,10 @@ NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RU
             if font_color_val and isinstance(font_color_val, str) and font_color_val.startswith('#') and len(font_color_val) >= 4:
                 theme_color = font_color_val
             
+            # Add selected template and position to overlay data
+            html_data['template_name'] = selected_template
+            html_data['position'] = suggested_position
+
             final_img = apply_html_overlay(
                 base_image=base_img,
                 product_image=product_img,

@@ -45,14 +45,19 @@ def apply_html_overlay(
         temp_bg_path = os.path.join(temp_dir, "background.png")
         base_image.save(temp_bg_path, format="PNG")
         
+        # 1. TEMPLATE SELECTION (Now passed from ai/image_generator.py)
+        selected_template = overlay_data.get('template_name', 'infographic_template.html')
+        suggested_position = overlay_data.get('position', 'right')
+        overlay_type_raw = overlay_data.get('overlay_type', '')
+        
+        logger.info(f"🎭 Using template: {selected_template} (AI Position: {suggested_position})")
+
         # NOTE: We do NOT overlay the product image anymore because Gemini generates
         # the background WITH the product already naturally positioned in it.
-        # The product_image parameter is kept for backwards compatibility but not used.
         temp_product_path = None
         logger.info(f"📸 Using AI-generated background with product already integrated")
 
         # Extract dominant colors from the product image and use as theme_color
-        # This makes text colors automatically match the product's palette
         extracted_colors = extract_dominant_colors(temp_bg_path)
         product_theme_color = extracted_colors[0] if extracted_colors else theme_color
         logger.info(f"🎨 Product-matched theme color: {product_theme_color} (extracted from image)")
@@ -61,10 +66,14 @@ def apply_html_overlay(
         product_data = {
             'headline': overlay_data.get('headline', overlay_data.get('title', '')),
             'bullets': [],
-            'theme_color': product_theme_color,   # always use product color
+            'theme_color': product_theme_color,
             'font_family': font_family,
-            'overlay_type': overlay_data.get('overlay_type', '')  # Pass overlay type for template selection
+            'overlay_type': overlay_type_raw,
+            'template_name': selected_template,
+            'position': suggested_position
         }
+        
+        # ... (rest of bullet processing and API call)
         
         # Process bullets - convert from various formats
         bullets_raw = overlay_data.get('bullets', overlay_data.get('bullet_points', []))
@@ -188,22 +197,40 @@ def convert_overlay_data_to_html_format(overlay_type: str, overlay_data: Dict) -
                     'icon_svg_path': ''
                 })
     
-    elif overlay_type == 'marketing_quotes':
+    elif overlay_type in ['marketing_quotes', 'marketing_quote']:
         # For marketing quotes, use the quote field directly
         quote_text = overlay_data.get('quote', overlay_data.get('text', ''))
         if quote_text:
             # Split quote into lines for display
             quote_lines = [line.strip() for line in quote_text.split('\n') if line.strip()]
-            standardized['headline'] = quote_lines[0] if quote_lines else quote_text
-            # Rest of the lines go to bullets (display as text overlay without icons)
+            # For HTML templates, we want the FULL quote in headline usually, 
+            # as the template handles wrapping and scaling.
+            standardized['headline'] = quote_text
+            # Keep bullets for transition if needed
             if len(quote_lines) > 1:
                 standardized['bullets'] = [{'text': line, 'icon_svg_path': ''} for line in quote_lines[1:]]
-            standardized['quote'] = quote_text  # Keep full quote
+            standardized['quote'] = quote_text
             standardized['overlay_type'] = 'marketing_quotes'
         else:
             # Fallback if no quote text
             standardized['headline'] = overlay_data.get('headline', '')
             standardized['overlay_type'] = 'marketing_quotes'
+
+    elif overlay_type in ['relevance_stats', 'statistics', 'stats']:
+        # For statistics, extract value/label pairs
+        stats = overlay_data.get('stats', [])
+        standardized['headline'] = overlay_data.get('heading', 'PROVEN RESULTS')
+        standardized['overlay_type'] = 'relevance_stats' # Use standard type for template
+        
+        for stat in stats:
+            if isinstance(stat, dict):
+                val = stat.get('value', '')
+                lab = stat.get('label', '')
+                if val or lab:
+                    standardized['bullets'].append({
+                        'text': f"{val} {lab}".strip(),
+                        'icon_svg_path': 'sparkle' # Use generic sparkle icon for stats
+                    })
     
     elif overlay_type == 'comparison':
         # For comparisons, extract as needed

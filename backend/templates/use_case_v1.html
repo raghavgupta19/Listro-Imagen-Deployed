@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent-color: {
+                    {
+                    theme_color or '#e98ea1'
+                }
+            }
+
+            ;
+
+            --text-color: {
+                    {
+                    text_color or '#ffffff'
+                }
+            }
+
+            ;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 2000px;
+            height: 2000px;
+            overflow: hidden;
+            font-family: 'Open Sans', sans-serif;
+        }
+
+        .canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-image: url('{{ background_image_data }}');
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 100px;
+            box-sizing: border-box;
+            justify-content: flex-start;
+        }
+
+        .canvas.pos-bottom {
+            justify-content: flex-start;
+            padding-top: 150px;
+        }
+
+        .canvas.pos-top {
+            justify-content: flex-end;
+            padding-bottom: 250px;
+        }
+
+        .header-box {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            padding: 40px 100px;
+            border-radius: 100px;
+            border: 2px solid var(--accent-color);
+            margin-bottom: 80px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .headline {
+            font-size: 100px;
+            color: var(--text-color);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+        }
+
+        .bubble-grid {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            max-width: 1800px;
+            flex-wrap: wrap;
+        }
+
+        .bubble {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 500px;
+            padding: 60px 40px;
+            border-radius: 50px;
+            text-align: center;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .bubble:nth-child(2) {
+            animation-delay: 1s;
+        }
+
+        .bubble:nth-child(3) {
+            animation-delay: 2s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .icon-wrap {
+            width: 120px;
+            height: 120px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(233, 142, 161, 0.4);
+        }
+
+        .icon-wrap svg {
+            width: 65px;
+            height: 65px;
+            fill: #000;
+        }
+
+        .bubble-text {
+            font-size: 55px;
+            color: var(--text-color);
+            font-weight: 600;
+            line-height: 1.2;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas pos-{{ position or 'bottom' }}">
+        <div class="header-box">
+            <div class="headline">{{ headline }}</div>
+        </div>
+        <div class="bubble-grid">
+            {% for item in bullets %}
+            <div class="bubble">
+                <div class="icon-wrap">
+                    {{ item.icon_svg_content | safe }}
+                </div>
+                <div class="bubble-text">{{ item.text }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent-color: {
+                    {
+                    theme_color or '#e98ea1'
+                }
+            }
+
+            ;
+
+            --text-color: {
+                    {
+                    text_color or '#ffffff'
+                }
+            }
+
+            ;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 2000px;
+            height: 2000px;
+            overflow: hidden;
+            font-family: 'Oranienbaum', serif;
+        }
+
+        .canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-image: url('{{ background_image_data }}');
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 80px;
+            box-sizing: border-box;
+            justify-content: center;
+        }
+
+        .canvas.pos-bottom {
+            justify-content: flex-start;
+            padding-top: 150px;
+        }
+
+        .canvas.pos-top {
+            justify-content: flex-end;
+            padding-bottom: 300px;
+        }
+
+        .overlay-panel {
+            width: 1600px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 100%);
+            padding: 120px 80px;
+            text-align: center;
+            border-top: 2px solid var(--accent-color);
+            position: relative;
+        }
+
+        .overlay-panel::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 10px;
+            background: var(--accent-color);
+        }
+
+        .title {
+            font-size: 110px;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 25px;
+            margin-bottom: 50px;
+            font-weight: 400;
+        }
+
+        .divider {
+            width: 200px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 0 auto 60px;
+        }
+
+        .quote {
+            font-size: {
+                    {
+                    '70px' if headline|length>140 else '85px'
+                }
+            }
+
+            ;
+            color: var(--text-color);
+            max-width: 1300px;
+            margin: 0 auto;
+            line-height: 1.5;
+            letter-spacing: 1px;
+            text-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas pos-{{ position or 'bottom' }}">
+        <div class="overlay-panel">
+            <div class="title">Testimonial</div>
+            <div class="divider"></div>
+            <div class="quote">{{ headline }}</div>
+            {% if author %}
+            <div class="divider" style="margin-top: 60px;"></div>
+            <div class="author"
+                style="font-size: 50px; color: var(--accent-color); text-transform: uppercase; letter-spacing: 5px;">{{
+                author }}</div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+
+</html>

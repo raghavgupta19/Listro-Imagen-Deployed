@@ -24,19 +24,18 @@ function MainPageInfographics() {
   const [previewImage, setPreviewImage] = useState(null);
   const [dragOverCard, setDragOverCard] = useState(null);
   const [generatingStates, setGeneratingStates] = useState([false, false, false, false, false]); // Loading states for each infographic
-  
+
   // Progressive disclosure state
   const [attributesExpanded, setAttributesExpanded] = useState(true);
   const [themeExpanded, setThemeExpanded] = useState(true);
-  
+
   // Theme mode state (dark by default)
   const [isDarkMode, setIsDarkMode] = useState(true);
 
   // Attributes state
   const [subcategory, setSubcategory] = useState('');
   const [quote, setQuote] = useState('');
-  const [useCase, setUseCase] = useState('');
-  const [benefits, setBenefits] = useState('');
+  const [useCaseBenefits, setUseCaseBenefits] = useState('');
   const [product, setProduct] = useState('');
   const [keyIngredients, setKeyIngredients] = useState('');
   const [relevanceStats, setRelevanceStats] = useState('');
@@ -155,9 +154,11 @@ function MainPageInfographics() {
 
   const handleGenerate = async (infographicIndex) => {
     // Set loading state
-    const newGeneratingStates = [...generatingStates];
-    newGeneratingStates[infographicIndex] = true;
-    setGeneratingStates(newGeneratingStates);
+    setGeneratingStates(prev => {
+      const next = [...prev];
+      next[infographicIndex] = true;
+      return next;
+    });
 
     try {
       // Prepare image specs
@@ -174,8 +175,7 @@ function MainPageInfographics() {
         product: product,
         subcategory: subcategory,
         quote: quote,
-        useCase: useCase,
-        benefits: benefits,
+        useCaseBenefits: useCaseBenefits,
         keyIngredients: keyIngredients,
         relevanceStats: relevanceStats,
         font_color: fontColor  // Add font color to attributes
@@ -183,18 +183,18 @@ function MainPageInfographics() {
 
       // Build comprehensive prompt from form fields
       const promptParts = [];
-      
+
       if (product) promptParts.push(`Product: ${product}`);
       if (subcategory) promptParts.push(`Category: ${subcategory}`);
       if (environment) promptParts.push(`Setting: ${environment} environment`);
       if (action) promptParts.push(`Scene: ${action}`);
       if (backgroundEffect) promptParts.push(`Background: ${backgroundEffect}`);
       if (gender) promptParts.push(`Target: ${gender}`);
-      
+
       // Add infographic-specific context
       switch (infographicIndex) {
         case 0:
-          if (useCase) promptParts.push(`Focus: Single scene showing one use case in action`);
+          if (useCaseBenefits) promptParts.push(`Focus: Single scene showing use cases and benefits in action`);
           break;
         case 1:
           if (keyIngredients) promptParts.push(`Focus: Single scene highlighting key ingredients`);
@@ -207,10 +207,10 @@ function MainPageInfographics() {
           promptParts.push(`Focus: Single marketing scene with promotional aesthetic`);
           break;
         case 4:
-          if (benefits) promptParts.push(`Focus: Single scene for comparison and benefits`);
+          if (useCaseBenefits) promptParts.push(`Focus: Single scene for comparison and benefits`);
           break;
       }
-      
+
       const prompt = promptParts.join('. ') + '. Create ONE professional lifestyle-focused product photograph in ONE single scene with clean composition. Do NOT create multiple scenes or collages.';
 
       // Prepare theme
@@ -244,23 +244,23 @@ function MainPageInfographics() {
       let overlayType = '';
       let overlayData = {};
       let overlayText = '';
-      
+
       switch (infographicIndex) {
-        case 0: // Use Cases
-          overlayType = 'use_cases';  // Changed from 'use_case' to match backend
-          overlayText = useCase;
-          const useCaseLines = useCase.split('\n').filter(line => line.trim());
+        case 0: // Use Cases/ Benefits
+          overlayType = 'use_cases';
+          overlayText = useCaseBenefits;
+          const lines = useCaseBenefits.split('\n').filter(line => line.trim());
           overlayData = {
-            heading: useCaseLines[0] || 'TOP BENEFITS',
-            use_cases: useCaseLines.slice(1).filter(b => b.trim()),  // Changed from 'bullets' to 'use_cases'
-            icons: ['sparkle', 'leaf', 'shield']  // Default icons
+            heading: lines[0] || 'USE CASES / BENEFITS',
+            use_cases: lines.slice(1).filter(b => b.trim()),
+            icons: ['sparkle', 'leaf', 'shield']
           };
           break;
-          
+
         case 1: // Key Ingredients (Two-column layout)
           overlayType = 'key_ingredients';  // Changed from 'ingredients' to match backend
           overlayText = keyIngredients;
-          
+
           // Parse ingredients - supports two formats:
           // Format 1 (Simple list - each line is an ingredient):
           // Natural extract
@@ -276,12 +276,12 @@ function MainPageInfographics() {
           // INGREDIENT2
           // • benefit 1
           // • benefit 2
-          
+
           const ingredientLines = keyIngredients.split('\n').map(line => line.trim()).filter(line => line);
-          
+
           // Check if ANY line starts with a bullet
           const hasBullets = ingredientLines.some(line => line.startsWith('•'));
-          
+
           if (!hasBullets) {
             // SIMPLE LIST MODE - Each line is a separate ingredient
             // Convert all lines to a simple ingredient list
@@ -298,28 +298,28 @@ function MainPageInfographics() {
             let leftBullets = [];
             let rightTitle = '';
             let rightBullets = [];
-            
+
             // Find blank line separator or midpoint
             let separatorIndex = -1;
             for (let i = 0; i < ingredientLines.length; i++) {
               // Look for transition: bullet → non-bullet (new ingredient title)
-              if (i > 0 && 
-                  ingredientLines[i - 1].startsWith('•') && 
-                  !ingredientLines[i].startsWith('•')) {
+              if (i > 0 &&
+                ingredientLines[i - 1].startsWith('•') &&
+                !ingredientLines[i].startsWith('•')) {
                 separatorIndex = i;
                 break;
               }
             }
-            
+
             if (separatorIndex === -1) {
               // No separator found, split at midpoint
               separatorIndex = Math.floor(ingredientLines.length / 2);
             }
-            
+
             // Parse first ingredient
             if (ingredientLines.length > 0) {
               leftTitle = ingredientLines[0].replace(/^•\s*/, ''); // Remove bullet if present
-              
+
               // Collect bullets for first ingredient
               for (let i = 1; i < separatorIndex; i++) {
                 if (ingredientLines[i].startsWith('•')) {
@@ -327,11 +327,11 @@ function MainPageInfographics() {
                 }
               }
             }
-            
+
             // Parse second ingredient
             if (separatorIndex < ingredientLines.length) {
               rightTitle = ingredientLines[separatorIndex].replace(/^•\s*/, '');
-              
+
               // Collect bullets for second ingredient
               for (let i = separatorIndex + 1; i < ingredientLines.length; i++) {
                 if (ingredientLines[i].startsWith('•')) {
@@ -339,7 +339,7 @@ function MainPageInfographics() {
                 }
               }
             }
-            
+
             overlayData = {
               ingredients: [
                 {
@@ -356,9 +356,9 @@ function MainPageInfographics() {
             };
           }
           break;
-          
+
         case 2: // Statistics/Relevance
-          overlayType = 'statistics';  // Changed from 'relevance' to match backend
+          overlayType = 'relevance_stats';
           overlayText = relevanceStats;
           const statsLines = relevanceStats.split('\n').filter(line => line.trim());
           // Parse stats - expecting format like "95% - Customer Satisfaction"
@@ -369,7 +369,7 @@ function MainPageInfographics() {
             }
             return { value: line.substring(0, 10).trim(), label: line.substring(10).trim() };
           }).filter(s => s.value && s.label);
-          
+
           overlayData = {
             heading: 'PROVEN RESULTS',
             stats: stats.length > 0 ? stats : [
@@ -380,20 +380,20 @@ function MainPageInfographics() {
             layout: 'vertical'
           };
           break;
-          
+
         case 3: // Marketing Quotes
-          overlayType = 'marketing_quote';  // Changed from 'marketing' to match backend
+          overlayType = 'marketing_quotes';
           overlayText = quote;
           overlayData = {
             quote: quote,
             author: 'Verified Customer'  // Default author
           };
           break;
-          
+
         case 4: // Comparison/Benefits
           overlayType = 'comparison';
-          overlayText = benefits;
-          const benefitLines = benefits.split('\n').filter(line => line.trim());
+          overlayText = useCaseBenefits;
+          const benefitLines = useCaseBenefits.split('\n').filter(line => line.trim());
           overlayData = {
             heading: benefitLines[0] || 'WHY CHOOSE US',
             left_items: benefitLines.slice(1, Math.ceil(benefitLines.length / 2) + 1).filter(b => b.trim()),
@@ -422,9 +422,11 @@ function MainPageInfographics() {
 
       if (result.success) {
         // Update preview with base64 image
-        const newPreviews = [...generatedPreviews];
-        newPreviews[infographicIndex] = `data:image/jpeg;base64,${result.image}`;
-        setGeneratedPreviews(newPreviews);
+        setGeneratedPreviews(prev => {
+          const next = [...prev];
+          next[infographicIndex] = `data:image/jpeg;base64,${result.image}`;
+          return next;
+        });
       } else {
         alert(`Generation failed: ${result.error}`);
       }
@@ -433,9 +435,11 @@ function MainPageInfographics() {
       alert(`Generation error: ${error.message}`);
     } finally {
       // Clear loading state
-      const newGeneratingStates = [...generatingStates];
-      newGeneratingStates[infographicIndex] = false;
-      setGeneratingStates(newGeneratingStates);
+      setGeneratingStates(prev => {
+        const next = [...prev];
+        next[infographicIndex] = false;
+        return next;
+      });
     }
   };
 
@@ -449,7 +453,7 @@ function MainPageInfographics() {
       state: {
         email,
         seller: location.state?.seller || seller,
-        asins:  location.state?.asins  || [asin],
+        asins: location.state?.asins || [asin],
         workType: location.state?.workType || workType,
       }
     });
@@ -506,13 +510,13 @@ function MainPageInfographics() {
               transition: 'all 0.2s ease',
             }}
             onMouseOver={e => { e.currentTarget.style.boxShadow = '0 0 28px rgba(255,107,53,0.7)'; e.currentTarget.style.transform = 'scale(1.04)'; }}
-            onMouseOut={e  => { e.currentTarget.style.boxShadow = '0 0 16px rgba(255,107,53,0.4)'; e.currentTarget.style.transform = 'scale(1)'; }}
+            onMouseOut={e => { e.currentTarget.style.boxShadow = '0 0 16px rgba(255,107,53,0.4)'; e.currentTarget.style.transform = 'scale(1)'; }}
             title="Switch to Image-Only mode (no text overlay)"
           >
             📷 Only Image
           </button>
 
-          <button 
+          <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             style={styles.themeToggle}
             onMouseOver={(e) => {
@@ -542,8 +546,8 @@ function MainPageInfographics() {
                 {location.state?.seller ? (
                   <div style={styles.disabledField}>{seller}</div>
                 ) : (
-                  <select 
-                    value={seller} 
+                  <select
+                    value={seller}
                     onChange={(e) => setSeller(e.target.value)}
                     style={styles.specDropdown}
                   >
@@ -555,8 +559,8 @@ function MainPageInfographics() {
 
               <div style={styles.specGroup}>
                 <label style={styles.specLabel}>ASIN</label>
-                <select 
-                  value={asin} 
+                <select
+                  value={asin}
                   onChange={(e) => setAsin(e.target.value)}
                   style={styles.specDropdown}
                 >
@@ -570,68 +574,68 @@ function MainPageInfographics() {
             <div style={styles.sidebarSection}>
               <h3 style={styles.sidebarTitle}>Image Specs</h3>
 
-            <div style={styles.specGroup}>
-              <label style={styles.specLabel}>Dimensions</label>
-              <select 
-                value={imageDimensions} 
-                onChange={(e) => setImageDimensions(e.target.value)}
-                style={styles.specDropdown}
-              >
-                <option value="">Select</option>
-                {dimensions.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-              {imageDimensions === 'Custom' && (
-                <input 
-                  type="text" 
-                  placeholder="e.g., 1200x1200" 
-                  value={customDimensions}
-                  onChange={(e) => setCustomDimensions(e.target.value)}
-                  style={styles.customInput}
-                />
-              )}
-            </div>
+              <div style={styles.specGroup}>
+                <label style={styles.specLabel}>Dimensions</label>
+                <select
+                  value={imageDimensions}
+                  onChange={(e) => setImageDimensions(e.target.value)}
+                  style={styles.specDropdown}
+                >
+                  <option value="">Select</option>
+                  {dimensions.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+                {imageDimensions === 'Custom' && (
+                  <input
+                    type="text"
+                    placeholder="e.g., 1200x1200"
+                    value={customDimensions}
+                    onChange={(e) => setCustomDimensions(e.target.value)}
+                    style={styles.customInput}
+                  />
+                )}
+              </div>
 
-            <div style={styles.specGroup}>
-              <label style={styles.specLabel}>Max Size (KB)</label>
-              <select 
-                value={imageSize} 
-                onChange={(e) => setImageSize(e.target.value)}
-                style={styles.specDropdown}
-              >
-                <option value="">Select</option>
-                {sizes.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-              {imageSize === 'Custom' && (
-                <input 
-                  type="text" 
-                  placeholder="e.g., 300 KB" 
-                  value={customSize}
-                  onChange={(e) => setCustomSize(e.target.value)}
-                  style={styles.customInput}
-                />
-              )}
-            </div>
+              <div style={styles.specGroup}>
+                <label style={styles.specLabel}>Max Size (KB)</label>
+                <select
+                  value={imageSize}
+                  onChange={(e) => setImageSize(e.target.value)}
+                  style={styles.specDropdown}
+                >
+                  <option value="">Select</option>
+                  {sizes.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+                {imageSize === 'Custom' && (
+                  <input
+                    type="text"
+                    placeholder="e.g., 300 KB"
+                    value={customSize}
+                    onChange={(e) => setCustomSize(e.target.value)}
+                    style={styles.customInput}
+                  />
+                )}
+              </div>
 
-            <div style={styles.specGroup}>
-              <label style={styles.specLabel}>DPI</label>
-              <select 
-                value={dpi} 
-                onChange={(e) => setDpi(e.target.value)}
-                style={styles.specDropdown}
-              >
-                <option value="">Select</option>
-                {dpiOptions.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-              {dpi === 'Custom' && (
-                <input 
-                  type="text" 
-                  placeholder="e.g., 600 DPI" 
-                  value={customDpi}
-                  onChange={(e) => setCustomDpi(e.target.value)}
-                  style={styles.customInput}
-                />
-              )}
-            </div>
+              <div style={styles.specGroup}>
+                <label style={styles.specLabel}>DPI</label>
+                <select
+                  value={dpi}
+                  onChange={(e) => setDpi(e.target.value)}
+                  style={styles.specDropdown}
+                >
+                  <option value="">Select</option>
+                  {dpiOptions.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+                {dpi === 'Custom' && (
+                  <input
+                    type="text"
+                    placeholder="e.g., 600 DPI"
+                    value={customDpi}
+                    onChange={(e) => setCustomDpi(e.target.value)}
+                    style={styles.customInput}
+                  />
+                )}
+              </div>
             </div>
           </div>
 
@@ -639,7 +643,7 @@ function MainPageInfographics() {
           <div style={styles.centerContent}>
             {/* Attributes Section */}
             <div style={styles.section}>
-              <div 
+              <div
                 style={styles.sectionHeader}
                 onClick={() => setAttributesExpanded(!attributesExpanded)}
               >
@@ -647,112 +651,98 @@ function MainPageInfographics() {
                 <span style={styles.expandIcon}>{attributesExpanded ? '▼' : '▶'}</span>
               </div>
               {attributesExpanded && (
-              <div style={styles.attributesGrid}>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Subcategory</label>
-                  <textarea
-                    value={subcategory}
-                    onChange={(e) => {
-                      setSubcategory(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., Kitchen Tools"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
+                <div style={styles.attributesGrid}>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Subcategory</label>
+                    <textarea
+                      value={subcategory}
+                      onChange={(e) => {
+                        setSubcategory(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="e.g., Kitchen Tools"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Product</label>
+                    <textarea
+                      value={product}
+                      onChange={(e) => {
+                        setProduct(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="e.g., Face Wash, T-Shirt, Rice"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Quote</label>
+                    <textarea
+                      value={quote}
+                      onChange={(e) => {
+                        setQuote(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="Enter product quote"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Use Cases/ Benefits</label>
+                    <textarea
+                      value={useCaseBenefits}
+                      onChange={(e) => {
+                        setUseCaseBenefits(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="Enter use cases and benefits"
+                      style={styles.attributeInput}
+                      rows="2"
+                    />
+                  </div>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Key Ingredients/USP</label>
+                    <textarea
+                      value={keyIngredients}
+                      onChange={(e) => {
+                        setKeyIngredients(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="e.g., Natural extracts, Unique features"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Relevance/Statistics</label>
+                    <textarea
+                      value={relevanceStats}
+                      onChange={(e) => {
+                        setRelevanceStats(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="e.g., 95% customer satisfaction, Trending product"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
                 </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Product</label>
-                  <textarea
-                    value={product}
-                    onChange={(e) => {
-                      setProduct(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., Face Wash, T-Shirt, Rice"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Quote</label>
-                  <textarea
-                    value={quote}
-                    onChange={(e) => {
-                      setQuote(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="Enter product quote"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Use Case</label>
-                  <textarea
-                    value={useCase}
-                    onChange={(e) => {
-                      setUseCase(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., Daily cooking"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Benefits</label>
-                  <textarea
-                    value={benefits}
-                    onChange={(e) => {
-                      setBenefits(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="Key benefits"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Key Ingredients/USP</label>
-                  <textarea
-                    value={keyIngredients}
-                    onChange={(e) => {
-                      setKeyIngredients(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., Natural extracts, Unique features"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Relevance/Statistics</label>
-                  <textarea
-                    value={relevanceStats}
-                    onChange={(e) => {
-                      setRelevanceStats(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., 95% customer satisfaction, Trending product"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-              </div>
               )}
             </div>
 
             {/* Theme Section */}
             <div style={styles.section}>
-              <div 
+              <div
                 style={styles.sectionHeader}
                 onClick={() => setThemeExpanded(!themeExpanded)}
               >
@@ -760,133 +750,133 @@ function MainPageInfographics() {
                 <span style={styles.expandIcon}>{themeExpanded ? '▼' : '▶'}</span>
               </div>
               {themeExpanded && (
-              <div style={styles.themeGrid}>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Gender</label>
-                  <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    style={styles.themeSelect}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="kids">Kids</option>
-                    <option value="family">Family</option>
-                    <option value="none">None</option>
-                  </select>
+                <div style={styles.themeGrid}>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Gender</label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      style={styles.themeSelect}
+                    >
+                      <option value="">Select Gender</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="kids">Kids</option>
+                      <option value="family">Family</option>
+                      <option value="none">None</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Environment</label>
+                    <select
+                      value={environment}
+                      onChange={(e) => setEnvironment(e.target.value)}
+                      style={styles.themeSelect}
+                    >
+                      <option value="">Select Environment</option>
+                      <option value="professional-office">Professional Office</option>
+                      <option value="modern-workspace">Modern Workspace</option>
+                      <option value="studio-setup">Studio Setup</option>
+                      <option value="minimalist-interior">Minimalist Interior</option>
+                      <option value="home-kitchen">Home Kitchen</option>
+                      <option value="living-room">Living Room</option>
+                      <option value="bedroom">Bedroom</option>
+                      <option value="bathroom-vanity">Bathroom / Vanity</option>
+                      <option value="outdoor-park">Outdoor – Park</option>
+                      <option value="outdoor-garden">Outdoor – Garden</option>
+                      <option value="outdoor-street">Outdoor – Street</option>
+                      <option value="urban-lifestyle">Urban Lifestyle</option>
+                      <option value="city-rooftop">City Rooftop</option>
+                      <option value="cafe-coffee-shop">Café / Coffee Shop</option>
+                      <option value="nature-forest">Nature – Forest</option>
+                      <option value="nature-beach">Nature – Beach</option>
+                      <option value="product-showcase-table">Product Showcase Table</option>
+                      <option value="retail-shelf">Retail Shelf</option>
+                      <option value="supermarket-display">Supermarket Display</option>
+                      <option value="minimal-clean-background">Minimal Clean Background</option>
+                      <option value="gradient-background">Gradient Background</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Background Effect</label>
+                    <select
+                      value={backgroundEffect}
+                      onChange={(e) => setBackgroundEffect(e.target.value)}
+                      style={styles.themeSelect}
+                    >
+                      <option value="">Select Background Effect</option>
+                      <option value="solid-color-background">Solid Color Background</option>
+                      <option value="soft-light">Soft Light</option>
+                      <option value="sunlight-glow">Sunlight Glow</option>
+                      <option value="moonlight">Moonlight</option>
+                      <option value="sparkle-particles">Sparkle Particles</option>
+                      <option value="smoky-mist">Smoky Mist</option>
+                      <option value="foggy-haze">Foggy Haze</option>
+                      <option value="gradient-flow">Gradient Flow</option>
+                      <option value="vaporwave-neon">Vaporwave Neon</option>
+                      <option value="bokeh-blur">Bokeh Blur</option>
+                      <option value="shadow-play">Shadow Play</option>
+                      <option value="holographic-effect">Holographic Effect</option>
+                      <option value="glassmorphism">Glassmorphism</option>
+                      <option value="minimal-clean">Minimal Clean</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Action</label>
+                    <select
+                      value={action}
+                      onChange={(e) => setAction(e.target.value)}
+                      style={styles.themeSelect}
+                    >
+                      <option value="">Select Action</option>
+                      <option value="holding">Holding</option>
+                      <option value="using-product">Using Product</option>
+                      <option value="showcasing">Showcasing</option>
+                      <option value="unboxing">Unboxing</option>
+                      <option value="cooking">Cooking</option>
+                      <option value="chopping">Chopping</option>
+                      <option value="serving">Serving</option>
+                      <option value="cleaning">Cleaning</option>
+                      <option value="organizing">Organizing</option>
+                      <option value="applying-makeup">Applying Makeup</option>
+                      <option value="recording">Recording</option>
+                      <option value="gaming">Gaming</option>
+                      <option value="typing">Typing</option>
+                      <option value="lifting">Lifting</option>
+                      <option value="yoga-pose">Yoga Pose</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Font Type</label>
+                    <select
+                      value={fontType}
+                      onChange={(e) => setFontType(e.target.value)}
+                      style={styles.themeSelect}
+                    >
+                      <option value="">Select Font</option>
+                      <option value="Montserrat">Montserrat</option>
+                      <option value="Arial">Arial</option>
+                      <option value="Times New Roman">Times New Roman</option>
+                      <option value="Helvetica">Helvetica</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Font Color</label>
+                    <input
+                      type="color"
+                      value={fontColor}
+                      onChange={(e) => setFontColor(e.target.value)}
+                      style={styles.colorPicker}
+                    />
+                    <input
+                      type="text"
+                      value={fontColor}
+                      onChange={(e) => setFontColor(e.target.value)}
+                      placeholder="#000000"
+                      style={styles.colorInput}
+                    />
+                  </div>
                 </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Environment</label>
-                  <select
-                    value={environment}
-                    onChange={(e) => setEnvironment(e.target.value)}
-                    style={styles.themeSelect}
-                  >
-                    <option value="">Select Environment</option>
-                    <option value="professional-office">Professional Office</option>
-                    <option value="modern-workspace">Modern Workspace</option>
-                    <option value="studio-setup">Studio Setup</option>
-                    <option value="minimalist-interior">Minimalist Interior</option>
-                    <option value="home-kitchen">Home Kitchen</option>
-                    <option value="living-room">Living Room</option>
-                    <option value="bedroom">Bedroom</option>
-                    <option value="bathroom-vanity">Bathroom / Vanity</option>
-                    <option value="outdoor-park">Outdoor – Park</option>
-                    <option value="outdoor-garden">Outdoor – Garden</option>
-                    <option value="outdoor-street">Outdoor – Street</option>
-                    <option value="urban-lifestyle">Urban Lifestyle</option>
-                    <option value="city-rooftop">City Rooftop</option>
-                    <option value="cafe-coffee-shop">Café / Coffee Shop</option>
-                    <option value="nature-forest">Nature – Forest</option>
-                    <option value="nature-beach">Nature – Beach</option>
-                    <option value="product-showcase-table">Product Showcase Table</option>
-                    <option value="retail-shelf">Retail Shelf</option>
-                    <option value="supermarket-display">Supermarket Display</option>
-                    <option value="minimal-clean-background">Minimal Clean Background</option>
-                    <option value="gradient-background">Gradient Background</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Background Effect</label>
-                  <select
-                    value={backgroundEffect}
-                    onChange={(e) => setBackgroundEffect(e.target.value)}
-                    style={styles.themeSelect}
-                  >
-                    <option value="">Select Background Effect</option>
-                    <option value="solid-color-background">Solid Color Background</option>
-                    <option value="soft-light">Soft Light</option>
-                    <option value="sunlight-glow">Sunlight Glow</option>
-                    <option value="moonlight">Moonlight</option>
-                    <option value="sparkle-particles">Sparkle Particles</option>
-                    <option value="smoky-mist">Smoky Mist</option>
-                    <option value="foggy-haze">Foggy Haze</option>
-                    <option value="gradient-flow">Gradient Flow</option>
-                    <option value="vaporwave-neon">Vaporwave Neon</option>
-                    <option value="bokeh-blur">Bokeh Blur</option>
-                    <option value="shadow-play">Shadow Play</option>
-                    <option value="holographic-effect">Holographic Effect</option>
-                    <option value="glassmorphism">Glassmorphism</option>
-                    <option value="minimal-clean">Minimal Clean</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Action</label>
-                  <select
-                    value={action}
-                    onChange={(e) => setAction(e.target.value)}
-                    style={styles.themeSelect}
-                  >
-                    <option value="">Select Action</option>
-                    <option value="holding">Holding</option>
-                    <option value="using-product">Using Product</option>
-                    <option value="showcasing">Showcasing</option>
-                    <option value="unboxing">Unboxing</option>
-                    <option value="cooking">Cooking</option>
-                    <option value="chopping">Chopping</option>
-                    <option value="serving">Serving</option>
-                    <option value="cleaning">Cleaning</option>
-                    <option value="organizing">Organizing</option>
-                    <option value="applying-makeup">Applying Makeup</option>
-                    <option value="recording">Recording</option>
-                    <option value="gaming">Gaming</option>
-                    <option value="typing">Typing</option>
-                    <option value="lifting">Lifting</option>
-                    <option value="yoga-pose">Yoga Pose</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Font Type</label>
-                  <select
-                    value={fontType}
-                    onChange={(e) => setFontType(e.target.value)}
-                    style={styles.themeSelect}
-                  >
-                    <option value="">Select Font</option>
-                    <option value="Montserrat">Montserrat</option>
-                    <option value="Arial">Arial</option>
-                    <option value="Times New Roman">Times New Roman</option>
-                    <option value="Helvetica">Helvetica</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Font Color</label>
-                  <input
-                    type="color"
-                    value={fontColor}
-                    onChange={(e) => setFontColor(e.target.value)}
-                    style={styles.colorPicker}
-                  />
-                  <input
-                    type="text"
-                    value={fontColor}
-                    onChange={(e) => setFontColor(e.target.value)}
-                    placeholder="#000000"
-                    style={styles.colorInput}
-                  />
-                </div>
-              </div>
               )}
             </div>
 
@@ -894,9 +884,9 @@ function MainPageInfographics() {
             <div style={styles.section}>
               <h3 style={styles.sectionTitle}>Upload Images</h3>
               <label style={styles.uploadBox}>
-                <input 
-                  type="file" 
-                  multiple 
+                <input
+                  type="file"
+                  multiple
                   accept="image/*"
                   onChange={handleImageUpload}
                   style={{ display: 'none' }}
@@ -922,7 +912,7 @@ function MainPageInfographics() {
                         onClick={() => setPreviewImage(img)}
                       >
                         <img src={img.src} alt={img.name} style={styles.previewImage} />
-                        <button 
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
                             removeImage(img.id);
@@ -953,7 +943,7 @@ function MainPageInfographics() {
                   <div key={infographic.id} style={styles.infographicRow}>
                     <h4 style={styles.infographicTitle}>{infographic.name}</h4>
                     <div style={styles.infographicContent}>
-                      
+
                       {/* Input Images Drop Zone */}
                       <div style={styles.columnSection}>
                         <label style={styles.columnLabel}>Input Images</label>
@@ -1058,8 +1048,8 @@ function MainPageInfographics() {
 
                       {/* Generate Button */}
                       <div style={styles.columnSectionButton}>
-                        <div style={{height: 'calc(0.7rem + 6px)', marginBottom: '6px'}}></div>
-                        <div style={{marginTop: '15px'}}>
+                        <div style={{ height: 'calc(0.7rem + 6px)', marginBottom: '6px' }}></div>
+                        <div style={{ marginTop: '15px' }}>
                           <button
                             style={{
                               ...styles.generateButtonLarge,

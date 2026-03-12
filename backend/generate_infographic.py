@@ -309,14 +309,21 @@ def generate_html(template_path: str, output_html_path: str, data: Dict):
     """
     logger.info(f"🎨 Generating HTML with 40% product + 60% text layout")
     
-    # Check if this is a marketing quote - use different template
-    overlay_type = data.get('overlay_type', '')
-    if overlay_type == 'marketing_quotes':
-        logger.info("🎭 Using marketing quote template (text overlay style)")
-        template_path = os.path.join(
-            os.path.dirname(template_path), 
-            'marketing_quote_template.html'
-        )
+    # Select template: prioritize explicit template_name, then overlay_type specific, then default
+    template_dir = os.path.join(os.path.dirname(__file__), 'templates')
+    template_name = data.get('template_name')
+    
+    if template_name:
+        logger.info(f"🎭 Using explicit template: {template_name}")
+        template_path = os.path.join(template_dir, template_name)
+    else:
+        overlay_type = data.get('overlay_type', '')
+        if overlay_type in ['marketing_quotes', 'marketing_quote']:
+            logger.info("🎭 Using default marketing quote template")
+            template_path = os.path.join(template_dir, 'marketing_quote_template.html')
+        else:
+            logger.info("📊 Using default infographic template")
+            template_path = os.path.join(template_dir, 'infographic_template.html')
     
     # Convert background image to base64
     with open(data['background_image_path'], 'rb') as f:
@@ -458,17 +465,14 @@ def generate_infographic(
             logger.info(f"📐 Coordinate scaling: image {img_w}x{img_h} → canvas {canvas_w}x{canvas_h} (scale {scale_x:.2f}x{scale_y:.2f})")
             logger.info(f"   Text zone: ({orig_x},{orig_y}) {orig_w}x{orig_h} → ({tz['x']},{tz['y']}) {tz['width']}x{tz['height']} CSS px")
     
-    product_data['layout'] = layout
+    product_data.update(layout)  # Flatten layout into product_data (text_color, etc.)
+    product_data['layout'] = layout # Keep as nested for backward compatibility
     product_data['background_image_path'] = image_path
     product_data['product_image_path'] = product_image_path or image_path
     
     # Step 3: Generate HTML with correctly-scaled layout
-    template_path = os.path.join(
-        os.path.dirname(__file__), 
-        'templates', 
-        'infographic_template.html'
-    )
-    generate_html(template_path, output_html, product_data)
+    # Template selection is handled inside generate_html based on product_data
+    generate_html(None, output_html, product_data)
     
     # Step 4: Render to PNG (viewport must match canvas size = 2000x2000)
     asyncio.run(render_html_to_png(output_html, output_png, viewport))

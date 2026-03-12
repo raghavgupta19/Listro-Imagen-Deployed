@@ -36,7 +36,7 @@ ABSOLUTELY FORBIDDEN - DO NOT INCLUDE:
 ❌ NO typography or graphic text overlays
 ❌ NO words in ANY language (English, Hindi, etc.)
 ❌ NO watermarks or branding text
-❌ NO readable text on product packaging (blur/hide any visible text)
+❌ NO readable text on product packaging → IGNORE THIS. Instead, MAINTAIN ALL ORIGINAL BRANDING AND TEXT on the product.
 
 🚫🚫🚫 ABSOLUTELY FORBIDDEN - NO SEPARATE PRODUCT IMAGES 🚫🚫🚫
 ❌ NO small floating product thumbnails or inset images
@@ -145,12 +145,18 @@ CRITICAL: If you want to add ANY text or descriptive elements - STOP! This is FO
 ❌ NO other bottles, packages, containers, or manufactured items
 ⚠️ This is SINGLE PRODUCT photography - not a collection or lifestyle scene
 
+🎯 PRODUCT FOCUS ENFORCEMENT (NON-NEGOTIABLE):
+✅ PRODUCT IS THE HERO: Even if models or props are present, the product must be the sharpest, most well-lit object.
+✅ STRIKING CONTRAST: Use professional studio lighting (rim lighting, accent lighting) to make the product "pop" from the background.
+✅ DEPTH OF FIELD: Use a shallow depth of field (low f-stop look) where the PRODUCT is crystal clear and everything else (including models) is slightly soft-focused.
+✅ MODEL ROLE: Models should only be used to demonstrate use, and should NOT overshadow or block the product.
+
 This is a BASE PHOTOGRAPH. Text overlay will be added later using HTML/Playwright.
 Generate ONLY the clean background scene with the product naturally positioned.
 ZERO TEXT. ZERO ADDITIONAL ITEMS. CLEAN MINIMAL BACKGROUND.
 
-⚠️ FINAL WARNING: If this image contains ANY visible text, numbers, or words, it will be REJECTED.
-Generate a pure photograph with absolutely no text elements of any kind.
+⚠️ FINAL WARNING: If this image contains ANY visible AI-generated text, numbers, or words, it will be REJECTED.
+Generate a pure photograph with absolutely no NEW text elements of any kind. Maintain original product labels.
 
 """
 
@@ -220,6 +226,7 @@ def build_prompt(
     action: str,
     font_type: str,
     inspirational_tags: list,
+    position: str = "right"  # Default to right for backward compatibility
 ):
     """
     Builds the generation prompt for Gemini.
@@ -230,14 +237,47 @@ def build_prompt(
 
     inspirational_text = format_list(inspirational_tags)
     
+    # Handle positioning mapping for Gemini
+    pos_mapping = {
+        "left": "LEFT side of the frame",
+        "right": "RIGHT side of the frame",
+        "center": "CENTRAL area of the frame",
+        "top": "TOP area of the frame",
+        "bottom": "BOTTOM area of the frame"
+    }
+    target_pos = pos_mapping.get(position.lower(), "RIGHT side of the frame")
+    
+    # Opposite area for empty space
+    empty_mapping = {
+        "left": "RIGHT side",
+        "right": "LEFT side",
+        "center": "surrounding edges (Top or Bottom)",
+        "top": "BOTTOM area",
+        "bottom": "TOP area"
+    }
+    empty_pos = empty_mapping.get(position.lower(), "LEFT side")
+    
     # Handle solid color background option
     lighting_instruction = background_effect
     if background_effect and background_effect.lower() in ['solid-color-background', 'solid color background']:
         solid_color = get_solid_background_color(attributes)
         lighting_instruction = f"Studio lighting with {solid_color}"
     
-    # Check if gender is specified in attributes (NOT theme)
+    # Check if gender is specified in attributes OR theme string
     gender_value = attributes.get('gender', '').strip() if attributes else ''
+    
+    # NEW: Try to extract gender from theme string if not in attributes
+    if not gender_value or gender_value.lower() in ['', 'none', 'null', 'n/a']:
+        theme_lower = (theme or "").lower()
+        if 'female' in theme_lower:
+            gender_value = 'female'
+        elif 'male' in theme_lower:
+            gender_value = 'male'
+        elif 'kids' in theme_lower:
+            gender_value = 'kids'
+        elif 'family' in theme_lower:
+            gender_value = 'family'
+            
     has_gender = bool(gender_value and gender_value.lower() not in ['', 'none', 'null', 'n/a'])
     
     # Build human model instruction - STRICTLY enforce no-human rule when gender not selected
@@ -324,12 +364,11 @@ def build_prompt(
 ✅ COMPLETE SCENE: Generate full background across entire image canvas
 
 📐 COMPOSITION FOR TEXT OVERLAY - CRITICAL:
-✅ Position product on the RIGHT side of frame (leaving left 40% empty for text)
-   OR position product at BOTTOM of frame (leaving top 35% empty for text)
+✅ Position product in the {target_pos} (leaving {empty_pos} empty for text)
 ✅ Product should occupy approximately 50-60% of frame width/height
 ✅ Leave clear, unobstructed space on opposite side for text overlay panel
 ✅ Compose image with text placement in mind from the start
-✅ NO product elements should extend into the text zone (left or top area)
+✅ NO product elements should extend into the text zone ({empty_pos})
 
 ✅ PRODUCT: Crystal clear, razor-sharp focus, high detail, perfectly lit
 ✅ BACKGROUND: {get_solid_background_color(attributes)} - COMPLETELY UNIFORM, NO PATTERNS, NO TEXTURES
@@ -340,24 +379,23 @@ def build_prompt(
 ✅ NO ADDITIONAL ITEMS: Background is completely clean and empty
 ⚠️ The solid color background provides maximum clarity for text overlay
 ⚠️ Ensure background color complements product without competing for attention
-⚠️ Product positioned RIGHT or BOTTOM to leave 40% horizontal OR 35% vertical space for text
+⚠️ Product positioned {position.upper()} to leave space for text
 ⚠️ NO separate product images - product is naturally positioned in the scene
 ⚠️ NO props, ingredients, or decorative elements - completely clean background
 
-GENERATE: A professional studio product photograph with the product positioned on the RIGHT side or BOTTOM area,
-leaving clear empty space on LEFT or TOP for text overlay, sharp product focus, and perfectly uniform solid color background filling the entire image."""
+GENERATE: A professional studio product photograph with the product positioned in the {target_pos},
+leaving clear empty space for text overlay, sharp product focus, and perfectly uniform solid color background filling the entire image."""
     else:
         background_instruction = f"""
 🎯 FINAL PHOTOGRAPHY REQUIREMENTS (CLEAN MINIMAL BACKGROUND):
 ✅ COMPLETE SCENE: Generate full background across entire image canvas
 
 📐 COMPOSITION FOR TEXT OVERLAY - CRITICAL:
-✅ Position product on the RIGHT side of frame (leaving left 40% empty for text)
-   OR position product at BOTTOM of frame (leaving top 35% empty for text)
-✅ Product should occupy approximately 50-60% of frame width/height
-✅ Leave clear, unobstructed space on opposite side for text overlay panel
-✅ Compose image with text placement in mind from the start
-✅ NO product elements should extend into the text zone (left or top area)
+✅ Position product STRICTLY in the {target_pos}.
+✅ Product should occupy approximately 50% of the {target_pos}, NOT crossing the center line.
+✅ Leave clear, unobstructed, EMPTY space on the ENTIRE opposite side ({empty_pos}) for text overlay.
+✅ The {empty_pos} MUST be a clean, non-distracting safe-zone with minimal visual noise.
+✅ PRODUCT MUST NOT BE OVERLAP with the {empty_pos} zone.
 
 ✅ PRODUCT: Crystal clear, razor-sharp focus, high detail, perfectly lit - ONLY visible object
 ✅ BACKGROUND: Clean, minimal, professional - simple and non-distracting
@@ -366,13 +404,14 @@ leaving clear empty space on LEFT or TOP for text overlay, sharp product focus, 
 ✅ NO ADDITIONAL ITEMS: Background is completely clean and empty
 ⚠️ CRITICAL: Background should be SIMPLE and EMPTY - no props, no objects, no decorative elements
 ⚠️ Clean, minimal composition with product as the ONLY visible object
-⚠️ Product positioned RIGHT or BOTTOM to leave 40% horizontal OR 35% vertical space for text
+⚠️ Product positioned {position.upper()} to leave space for text
 ⚠️ Background enhances product without distracting from it
 ⚠️ NO separate product images - product is naturally positioned in the scene
 ⚠️ NO props, ingredients, or additional items - completely clean background
 
-GENERATE: A professional product photograph with ONLY the main product sharply focused and positioned on the RIGHT side or BOTTOM area,
-leaving clear empty space on LEFT or TOP for text overlay, and a simple, minimal, clean background."""
+GENERATE: A professional product photograph with ONLY the main product sharply focused and positioned STRICTLY in the {target_pos},
+leaving a 100% clear empty space in the {empty_pos} for text overlay, and a simple, minimal, clean background.
+"""
 
     return textwrap.dedent(
         f"""

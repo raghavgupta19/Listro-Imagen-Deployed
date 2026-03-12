@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent-color: {
+                    {
+                    theme_color or '#e98ea1'
+                }
+            }
+
+            ;
+
+            --text-color: {
+                    {
+                    text_color or '#ffffff'
+                }
+            }
+
+            ;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 2000px;
+            height: 2000px;
+            overflow: hidden;
+            font-family: 'Open Sans', sans-serif;
+        }
+
+        .canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-image: url('{{ background_image_data }}');
+            background-size: cover;
+            display: flex;
+            align-items: center;
+            padding: 0 100px;
+            box-sizing: border-box;
+        }
+
+        .canvas.pos-right {
+            justify-content: flex-start;
+        }
+
+        .canvas.pos-left {
+            justify-content: flex-end;
+        }
+
+        .canvas.pos-bottom {
+            align-items: flex-start;
+            padding-top: 150px;
+            justify-content: center;
+        }
+
+        .side-card {
+            width: 850px;
+            background: linear-gradient(165deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(50px) saturate(200%);
+            -webkit-backdrop-filter: blur(50px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-left: 25px solid var(--accent-color);
+            padding: 120px 80px;
+            border-radius: 40px;
+            box-shadow: 50px 0 150px rgba(0, 0, 0, 0.4),
+                inset 0 0 50px rgba(255, 255, 255, 0.1);
+            position: relative;
+            animation: slideLeft 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-100px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .quote-text {
+            font-size: {
+                    {
+                    '70px' if headline|length>120 else '90px'
+                }
+            }
+
+            ;
+            line-height: 1.25;
+            color: var(--text-color);
+            font-weight: 700;
+            margin-bottom: 60px;
+            text-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .author-box {
+            display: flex;
+            align-items: center;
+            gap: 35px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 40px;
+        }
+
+        .star-rating {
+            color: #FFD700;
+            font-size: 60px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.4));
+        }
+
+        .author-name {
+            font-size: 50px;
+            color: var(--text-color);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .author-name span {
+            color: var(--accent-color);
+            display: block;
+            font-size: 30px;
+            font-weight: 400;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas pos-{{ position or 'right' }}">
+        <div class="side-card">
+            <div class="star-rating">★★★★★</div>
+            <div class="quote-text">{{ headline }}</div>
+            {% if author %}
+            <div class="author-box">
+                <div class="author-name">{{ author }} <span>Verified Buyer</span></div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+
+</html>
