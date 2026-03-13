@@ -20,7 +20,7 @@ try:
     import cv2
     print("   ✅ OpenCV installed")
 except ImportError:
-    print("   ❌ OpenCV not found - run: pip install opencv-python")
+    print("   ❌ OpenCV not found - run: pip install opencv-python-headless")
     sys.exit(1)
 
 try:

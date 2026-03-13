@@ -1,140 +1,60 @@
 <!DOCTYPE html>
 <html>
-
 <head>
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Open+Sans&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&amp;display=swap" rel="stylesheet">
     <style>
-        :root {
-            --accent-color: {
-                    {
-                    theme_color or '#e98ea1'
-                }
-            }
-
-            ;
-
-            --text-color: {
-                    {
-                    text_color or '#ffffff'
-                }
-            }
-
-            ;
-        }
-
-        body,
-        html {
+        body, html {
             margin: 0;
             padding: 0;
             width: 2000px;
             height: 2000px;
             overflow: hidden;
-            font-family: 'Oswald', sans-serif;
+            font-family: 'Playfair Display', serif;
         }
-
         .canvas {
             width: 100%;
             height: 100%;
             position: relative;
             background-image: url('{{ background_image_data }}');
             background-size: cover;
+        }
+        .text-zone {
             display: flex;
-            align-items: center;
-            padding: 120px;
-            box-sizing: border-box;
-            justify-content: flex-start;
-        }
-
-        .canvas.pos-right {
-            justify-content: flex-start;
-        }
-
-        .canvas.pos-left {
-            justify-content: flex-end;
-        }
-
-        .canvas.pos-bottom {
-            align-items: flex-end;
+            flex-direction: column;
             justify-content: center;
+            padding: 40px;
+            box-sizing: border-box;
+            overflow: hidden;
         }
-
-        .dynamic-card {
-            width: 900px;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            padding: 100px;
-            position: relative;
-            border-radius: 20px;
-            border-bottom: 30px solid var(--accent-color);
-            box-shadow: 0 60px 100px rgba(0, 0, 0, 0.5);
-            animation: popIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        .layout-left .text-zone { grid-column: 1 / 3; grid-row: 2; width: 45%; margin-left: 5%; }
+        .layout-right .text-zone { grid-column: 2 / 4; grid-row: 2; width: 45%; margin-left: auto; margin-right: 5%; }
+        .layout-top .text-zone { grid-column: 2; grid-row: 1 / 3; width: 85%; margin: 5% auto 0 auto; height: fit-content; }
+        .layout-bottom .text-zone { grid-column: 2; grid-row: 2 / 4; width: 85%; margin: auto auto 5% auto; height: fit-content; }
+        .top-accent {
+            width: clamp(200px, 12vw, 300px);
+            height: 12px;
+            background: {{ theme_color | default('#e98ea1') }};
+            margin-bottom: 45px;
+            border-radius: 6px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
-
-        .accent-box {
-            position: absolute;
-            top: -40px;
-            left: -40px;
-            width: 180px;
-            height: 180px;
-            background: var(--accent-color);
-            transform: rotate(15deg);
-            z-index: -1;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-        }
-
-        .quote-txt {
-            font-size: {
-                    {
-                    '75px' if headline|length>120 else '100px'
-                }
-            }
-
-            ;
+        .quote-main {
+            font-size: clamp(110px, 7vw, 190px);
+            color: {{ text_color | default('#ffffff') }};
+            font-weight: 800;
+            font-style: italic;
             line-height: 1.1;
-            color: var(--text-color);
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: -2px;
-            margin-bottom: 50px;
-        }
-
-        .sub-txt {
-            font-family: 'Open Sans', sans-serif;
-            font-size: 50px;
-            color: var(--text-color);
-            opacity: 0.9;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        @keyframes popIn {
-            from {
-                opacity: 0;
-                transform: scale(0.8) rotate(-5deg);
-            }
-
-            to {
-                opacity: 1;
-                transform: scale(1) rotate(0deg);
-            }
+            text-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), 0 2px 10px rgba(0, 0, 0, 0.5);
+            text-align: center;
         }
     </style>
 </head>
-
-<body>
-    <div class="canvas pos-{{ position or 'right' }}">
-        <div class="dynamic-card">
-            <div class="accent-box"></div>
-            <div class="quote-txt">{{ headline }}</div>
-            {% if author %}
-            <div class="sub-txt">★ {{ author }}</div>
-            {% endif %}
+<body class="layout-{{ position|default('right') }}">
+    <div class="canvas">
+        <div class="text-zone">
+            <div class="top-accent"></div>
+            <div class="quote-main">{{ headline }}</div>
         </div>
     </div>
 </body>
-
 </html>

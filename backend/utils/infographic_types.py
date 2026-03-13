@@ -487,7 +487,9 @@ INFOGRAPHIC_RENDERERS = {
     'stats': StatisticsRenderer(),
     'relevance': StatisticsRenderer(),
     'product_in_action': StatisticsRenderer(),
+    # Accept both singular/plural for backward/forward compatibility
     'marketing_quote': MarketingQuoteRenderer(),
+    'marketing_quotes': MarketingQuoteRenderer(),
     'quote': MarketingQuoteRenderer(),
     'comparison': ComparisonRenderer(),
     'compare': ComparisonRenderer(),

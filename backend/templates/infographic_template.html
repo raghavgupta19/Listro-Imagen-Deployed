@@ -51,14 +51,14 @@ body { font-family: var(--font); overflow: hidden; background: transparent; }
 /* ── PANEL (safe zone, auto-positioned by layout engine) ─────────────── */
 .panel {
     {% if layout %}
-    position: absolute;
+    
     left:   {{ layout.text_zone.x }}px;
     top:    {{ layout.text_zone.y }}px;
     width:  {{ layout.text_zone.width }}px;
     min-height: 200px;  /* auto-adjust to content */
     max-height: {{ layout.text_zone.height }}px;  /* never overflow zone */
     {% else %}
-    position: absolute;
+    
     left: 60px; top: 60px;
     width: 860px; 
     min-height: 200px;
@@ -86,7 +86,7 @@ body { font-family: var(--font); overflow: hidden; background: transparent; }
 /* ── AMBIENT GLOW (decorative) ───────────────────────────────────────── */
 .panel::after {
     content: '';
-    position: absolute;
+    
     inset: -1px;
     border-radius: 36px;
     background: transparent;
@@ -176,7 +176,7 @@ body { font-family: var(--font); overflow: hidden; background: transparent; }
 /* subtle left accent inside pill */
 .pill::before {
     content: '';
-    position: absolute;
+    
     left: 0; top: 14%; bottom: 14%;
     width: 4px;
     border-radius: 0 4px 4px 0;
@@ -245,7 +245,7 @@ body { font-family: var(--font); overflow: hidden; background: transparent; }
 
     </style>
 </head>
-<body>
+<body class="layout-{{ position|default('right') }}" >
 <div class="canvas">
 
     <!-- ══ PANEL (auto-positioned to safe zone) ══ -->

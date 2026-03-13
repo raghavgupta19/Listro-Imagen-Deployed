@@ -169,7 +169,7 @@ function ImageOnlyPage() {
     const newApprovedImages = [...approvedImages];
     newApprovedImages[infographicIndex] = false;
     setApprovedImages(newApprovedImages);
-    
+
     // Reset GCS URL when generating a new image
     const newGcsUrls = [...gcsUrls];
     newGcsUrls[infographicIndex] = null;
@@ -234,12 +234,12 @@ function ImageOnlyPage() {
         const newPreviews = [...generatedPreviews];
         newPreviews[infographicIndex] = `data:image/png;base64,${result.image}`;
         setGeneratedPreviews(newPreviews);
-        
+
         // Store the GCS URL for this image
         const newGcsUrls = [...gcsUrls];
         newGcsUrls[infographicIndex] = result.gcs_url;
         setGcsUrls(newGcsUrls);
-        
+
         console.log('✅ Image generated successfully');
         console.log('   Index:', infographicIndex);
         console.log('   GCS URL stored:', result.gcs_url);
@@ -268,15 +268,15 @@ function ImageOnlyPage() {
     console.log('   Index:', index);
     console.log('   All GCS URLs:', gcsUrls);
     console.log('   GCS URL at index:', gcsUrls[index]);
-    
+
     const gcsUrl = gcsUrls[index];
-    
+
     if (!gcsUrl) {
       console.error('❌ No GCS URL found for index:', index);
       alert('No image to approve. Generate an image first.');
       return;
     }
-    
+
     // Check if already approved
     if (approvedImages[index]) {
       // Uncheck
@@ -287,12 +287,12 @@ function ImageOnlyPage() {
       });
       return;
     }
-    
+
     // Call API to approve
     try {
       console.log('📤 Sending approve request for GCS URL:', gcsUrl);
       const result = await approveImage(email || 'unknown@example.com', gcsUrl);
-      
+
       if (result.success) {
         console.log('✅ Image approved:', result.message);
         setApprovedImages(prev => {
@@ -407,7 +407,7 @@ function ImageOnlyPage() {
               transition: 'all 0.2s ease',
             }}
             onMouseOver={e => { e.currentTarget.style.boxShadow = '0 0 28px rgba(14, 165, 233, 0.7)'; e.currentTarget.style.transform = 'scale(1.04)'; }}
-            onMouseOut={e  => { e.currentTarget.style.boxShadow = '0 0 16px rgba(14, 165, 233, 0.4)'; e.currentTarget.style.transform = 'scale(1)'; }}
+            onMouseOut={e => { e.currentTarget.style.boxShadow = '0 0 16px rgba(14, 165, 233, 0.4)'; e.currentTarget.style.transform = 'scale(1)'; }}
             title="Go back to Seller Allocation"
           >
             🏠 Home
@@ -430,7 +430,7 @@ function ImageOnlyPage() {
             }}>Not logged in</p>
           )}
 
-          <button 
+          <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             style={styles.themeToggle}
             onMouseOver={(e) => {
@@ -465,8 +465,8 @@ function ImageOnlyPage() {
             alignItems: isSidebarHovered ? 'stretch' : 'center',
             justifyContent: 'flex-start'
           }}
-          onMouseEnter={() => setIsSidebarHovered(true)}
-          onMouseLeave={() => setIsSidebarHovered(false)}>
+            onMouseEnter={() => setIsSidebarHovered(true)}
+            onMouseLeave={() => setIsSidebarHovered(false)}>
             {/* Expand Indicator Icon */}
             {!isSidebarHovered && (
               <div style={{
@@ -485,7 +485,7 @@ function ImageOnlyPage() {
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
-              title="Click or hover to expand sidebar"
+                title="Click or hover to expand sidebar"
               >
                 ▶
               </div>
@@ -496,14 +496,14 @@ function ImageOnlyPage() {
                 <h3 style={styles.sidebarTitle}>Selection</h3>
                 <div style={styles.specGroup}>
                   <label style={styles.specLabel}>Seller</label>
-                  <div style={{...styles.disabledField, opacity: 0.6, cursor: 'not-allowed'}}>
+                  <div style={{ ...styles.disabledField, opacity: 0.6, cursor: 'not-allowed' }}>
                     Not Used
                   </div>
                 </div>
 
                 <div style={styles.specGroup}>
                   <label style={styles.specLabel}>ASIN</label>
-                  <div style={{...styles.disabledField, opacity: 0.6, cursor: 'not-allowed'}}>
+                  <div style={{ ...styles.disabledField, opacity: 0.6, cursor: 'not-allowed' }}>
                     Not Used
                   </div>
                 </div>
@@ -512,72 +512,72 @@ function ImageOnlyPage() {
 
             {/* Image Specs - Visible when expanded */}
             {isSidebarHovered && (
-            <div style={styles.sidebarSection}>
-              <h3 style={styles.sidebarTitle}>Image Specs</h3>
+              <div style={styles.sidebarSection}>
+                <h3 style={styles.sidebarTitle}>Image Specs</h3>
 
-            <div style={styles.specGroup}>
-              <label style={styles.specLabel}>Dimensions</label>
-              <select 
-                value={imageDimensions} 
-                onChange={(e) => setImageDimensions(e.target.value)}
-                style={styles.specDropdown}
-              >
-                <option value="">Select</option>
-                {dimensions.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-              {imageDimensions === 'Custom' && (
-                <input 
-                  type="text" 
-                  placeholder="e.g., 1200x1200" 
-                  value={customDimensions}
-                  onChange={(e) => setCustomDimensions(e.target.value)}
-                  style={styles.customInput}
-                />
-              )}
-            </div>
+                <div style={styles.specGroup}>
+                  <label style={styles.specLabel}>Dimensions</label>
+                  <select
+                    value={imageDimensions}
+                    onChange={(e) => setImageDimensions(e.target.value)}
+                    style={styles.specDropdown}
+                  >
+                    <option value="">Select</option>
+                    {dimensions.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                  {imageDimensions === 'Custom' && (
+                    <input
+                      type="text"
+                      placeholder="e.g., 1200x1200"
+                      value={customDimensions}
+                      onChange={(e) => setCustomDimensions(e.target.value)}
+                      style={styles.customInput}
+                    />
+                  )}
+                </div>
 
-            <div style={styles.specGroup}>
-              <label style={styles.specLabel}>Max Size (KB)</label>
-              <select 
-                value={imageSize} 
-                onChange={(e) => setImageSize(e.target.value)}
-                style={styles.specDropdown}
-              >
-                <option value="">Select</option>
-                {sizes.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-              {imageSize === 'Custom' && (
-                <input 
-                  type="text" 
-                  placeholder="e.g., 300 KB" 
-                  value={customSize}
-                  onChange={(e) => setCustomSize(e.target.value)}
-                  style={styles.customInput}
-                />
-              )}
-            </div>
+                <div style={styles.specGroup}>
+                  <label style={styles.specLabel}>Max Size (KB)</label>
+                  <select
+                    value={imageSize}
+                    onChange={(e) => setImageSize(e.target.value)}
+                    style={styles.specDropdown}
+                  >
+                    <option value="">Select</option>
+                    {sizes.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  {imageSize === 'Custom' && (
+                    <input
+                      type="text"
+                      placeholder="e.g., 300 KB"
+                      value={customSize}
+                      onChange={(e) => setCustomSize(e.target.value)}
+                      style={styles.customInput}
+                    />
+                  )}
+                </div>
 
-            <div style={styles.specGroup}>
-              <label style={styles.specLabel}>DPI</label>
-              <select 
-                value={dpi} 
-                onChange={(e) => setDpi(e.target.value)}
-                style={styles.specDropdown}
-              >
-                <option value="">Select</option>
-                {dpiOptions.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-              {dpi === 'Custom' && (
-                <input 
-                  type="text" 
-                  placeholder="e.g., 600 DPI" 
-                  value={customDpi}
-                  onChange={(e) => setCustomDpi(e.target.value)}
-                  style={styles.customInput}
-                />
-              )}
-            </div>
-            </div>
+                <div style={styles.specGroup}>
+                  <label style={styles.specLabel}>DPI</label>
+                  <select
+                    value={dpi}
+                    onChange={(e) => setDpi(e.target.value)}
+                    style={styles.specDropdown}
+                  >
+                    <option value="">Select</option>
+                    {dpiOptions.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                  {dpi === 'Custom' && (
+                    <input
+                      type="text"
+                      placeholder="e.g., 600 DPI"
+                      value={customDpi}
+                      onChange={(e) => setCustomDpi(e.target.value)}
+                      style={styles.customInput}
+                    />
+                  )}
+                </div>
+              </div>
             )}
           </div>
 
@@ -585,14 +585,14 @@ function ImageOnlyPage() {
           <div style={styles.centerContent}>
             {/* Attributes Section */}
             <div style={styles.section}>
-              <div 
+              <div
                 style={styles.sectionHeader}
                 onClick={() => setAttributesExpanded(!attributesExpanded)}
               >
-                <div style={{display: 'flex', alignItems: 'center', gap: '8px', flex: 1}}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
                   <h3 style={styles.sectionTitle}>Attributes</h3>
-                  <div 
-                    style={{position: 'relative', display: 'inline-block'}}
+                  <div
+                    style={{ position: 'relative', display: 'inline-block' }}
                     onMouseEnter={() => setActiveTooltip('attributes')}
                     onMouseLeave={() => setActiveTooltip(null)}
                   >
@@ -607,49 +607,49 @@ function ImageOnlyPage() {
                 <span style={styles.expandIcon}>{attributesExpanded ? '▼' : '▶'}</span>
               </div>
               {attributesExpanded && (
-              <div style={styles.attributesGrid}>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Subcategory</label>
-                  <textarea
-                    value={subcategory}
-                    onChange={(e) => {
-                      setSubcategory(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., Kitchen Tools"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
+                <div style={styles.attributesGrid}>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Subcategory</label>
+                    <textarea
+                      value={subcategory}
+                      onChange={(e) => {
+                        setSubcategory(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="e.g., Kitchen Tools"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
+                  <div style={styles.attributeField}>
+                    <label style={styles.attributeLabel}>Product</label>
+                    <textarea
+                      value={product}
+                      onChange={(e) => {
+                        setProduct(e.target.value);
+                        handleTextareaResize(e);
+                      }}
+                      onInput={handleTextareaResize}
+                      placeholder="e.g., Face Wash, T-Shirt, Rice"
+                      style={styles.attributeInput}
+                      rows="1"
+                    />
+                  </div>
                 </div>
-                <div style={styles.attributeField}>
-                  <label style={styles.attributeLabel}>Product</label>
-                  <textarea
-                    value={product}
-                    onChange={(e) => {
-                      setProduct(e.target.value);
-                      handleTextareaResize(e);
-                    }}
-                    onInput={handleTextareaResize}
-                    placeholder="e.g., Face Wash, T-Shirt, Rice"
-                    style={styles.attributeInput}
-                    rows="1"
-                  />
-                </div>
-              </div>
               )}
             </div>
 
             {/* Theme Section */}
             <div style={styles.section}>
-              <div 
+              <div
                 style={styles.sectionHeader}
                 onClick={() => setThemeExpanded(!themeExpanded)}
               >
-                <div style={{display: 'flex', alignItems: 'center', gap: '8px', flex: 1}}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
                   <h3 style={styles.sectionTitle}>Theme</h3>
-                  <div 
-                    style={{position: 'relative', display: 'inline-block'}}
+                  <div
+                    style={{ position: 'relative', display: 'inline-block' }}
                     onMouseEnter={() => setActiveTooltip('theme')}
                     onMouseLeave={() => setActiveTooltip(null)}
                   >
@@ -664,117 +664,117 @@ function ImageOnlyPage() {
                 <span style={styles.expandIcon}>{themeExpanded ? '▼' : '▶'}</span>
               </div>
               {themeExpanded && (
-              <div style={styles.themeGrid}>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Gender</label>
-                  <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    style={{...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer'}}
-                    disabled={!subcategory || !product}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="kids">Kids</option>
-                    <option value="family">Family</option>
-                    <option value="none">None</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Environment</label>
-                  <select
-                    value={environment}
-                    onChange={(e) => setEnvironment(e.target.value)}
-                    style={{...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer'}}
-                    disabled={!subcategory || !product}
-                  >
-                    <option value="">Select Environment</option>
-                    <option value="professional-office">Professional Office</option>
-                    <option value="modern-workspace">Modern Workspace</option>
-                    <option value="studio-setup">Studio Setup</option>
-                    <option value="minimalist-interior">Minimalist Interior</option>
-                    <option value="home-kitchen">Home Kitchen</option>
-                    <option value="living-room">Living Room</option>
-                    <option value="bedroom">Bedroom</option>
-                    <option value="bathroom-vanity">Bathroom / Vanity</option>
-                    <option value="outdoor-park">Outdoor – Park</option>
-                    <option value="outdoor-garden">Outdoor – Garden</option>
-                    <option value="outdoor-street">Outdoor – Street</option>
-                    <option value="urban-lifestyle">Urban Lifestyle</option>
-                    <option value="city-rooftop">City Rooftop</option>
-                    <option value="cafe-coffee-shop">Café / Coffee Shop</option>
-                    <option value="nature-forest">Nature – Forest</option>
-                    <option value="nature-beach">Nature – Beach</option>
-                    <option value="product-showcase-table">Product Showcase Table</option>
-                    <option value="retail-shelf">Retail Shelf</option>
-                    <option value="supermarket-display">Supermarket Display</option>
-                    <option value="minimal-clean-background">Minimal Clean Background</option>
-                    <option value="gradient-background">Gradient Background</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Background Effect</label>
-                  <select
-                    value={backgroundEffect}
-                    onChange={(e) => setBackgroundEffect(e.target.value)}
-                    style={{...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer'}}
-                    disabled={!subcategory || !product}
-                  >
-                    <option value="">Select Background Effect</option>
-                    <option value="solid-color-background">Solid Color Background</option>
-                    <option value="soft-light">Soft Light</option>
-                    <option value="sunlight-glow">Sunlight Glow</option>
-                    <option value="moonlight">Moonlight</option>
-                    <option value="sparkle-particles">Sparkle Particles</option>
-                    <option value="smoky-mist">Smoky Mist</option>
-                    <option value="foggy-haze">Foggy Haze</option>
-                    <option value="gradient-flow">Gradient Flow</option>
-                    <option value="vaporwave-neon">Vaporwave Neon</option>
-                    <option value="bokeh-blur">Bokeh Blur</option>
-                    <option value="shadow-play">Shadow Play</option>
-                    <option value="holographic-effect">Holographic Effect</option>
-                    <option value="glassmorphism">Glassmorphism</option>
-                    <option value="minimal-clean">Minimal Clean</option>
-                  </select>
-                </div>
-                <div style={styles.themeField}>
-                  <label style={styles.themeLabel}>Action</label>
-                  <select
-                    value={action}
-                    onChange={(e) => setAction(e.target.value)}
-                    style={{...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer'}}
-                    disabled={!subcategory || !product}
-                  >
-                    <option value="">Select Action</option>
-                    <option value="holding">Holding</option>
-                    <option value="using-product">Using Product</option>
-                    <option value="showcasing">Showcasing</option>
-                    <option value="unboxing">Unboxing</option>
-                    <option value="cooking">Cooking</option>
-                    <option value="chopping">Chopping</option>
-                    <option value="serving">Serving</option>
-                    <option value="cleaning">Cleaning</option>
-                    <option value="organizing">Organizing</option>
-                    <option value="applying-makeup">Applying Makeup</option>
-                    <option value="recording">Recording</option>
-                    <option value="gaming">Gaming</option>
-                    <option value="typing">Typing</option>
-                    <option value="lifting">Lifting</option>
-                    <option value="yoga-pose">Yoga Pose</option>
-                  </select>
-                </div>
+                <div style={styles.themeGrid}>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Gender</label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      style={{ ...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer' }}
+                      disabled={!subcategory || !product}
+                    >
+                      <option value="">Select Gender</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="kids">Kids</option>
+                      <option value="family">Family</option>
+                      <option value="none">None</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Environment</label>
+                    <select
+                      value={environment}
+                      onChange={(e) => setEnvironment(e.target.value)}
+                      style={{ ...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer' }}
+                      disabled={!subcategory || !product}
+                    >
+                      <option value="">Select Environment</option>
+                      <option value="professional-office">Professional Office</option>
+                      <option value="modern-workspace">Modern Workspace</option>
+                      <option value="studio-setup">Studio Setup</option>
+                      <option value="minimalist-interior">Minimalist Interior</option>
+                      <option value="home-kitchen">Home Kitchen</option>
+                      <option value="living-room">Living Room</option>
+                      <option value="bedroom">Bedroom</option>
+                      <option value="bathroom-vanity">Bathroom / Vanity</option>
+                      <option value="outdoor-park">Outdoor – Park</option>
+                      <option value="outdoor-garden">Outdoor – Garden</option>
+                      <option value="outdoor-street">Outdoor – Street</option>
+                      <option value="urban-lifestyle">Urban Lifestyle</option>
+                      <option value="city-rooftop">City Rooftop</option>
+                      <option value="cafe-coffee-shop">Café / Coffee Shop</option>
+                      <option value="nature-forest">Nature – Forest</option>
+                      <option value="nature-beach">Nature – Beach</option>
+                      <option value="product-showcase-table">Product Showcase Table</option>
+                      <option value="retail-shelf">Retail Shelf</option>
+                      <option value="supermarket-display">Supermarket Display</option>
+                      <option value="minimal-clean-background">Minimal Clean Background</option>
+                      <option value="gradient-background">Gradient Background</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Background Effect</label>
+                    <select
+                      value={backgroundEffect}
+                      onChange={(e) => setBackgroundEffect(e.target.value)}
+                      style={{ ...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer' }}
+                      disabled={!subcategory || !product}
+                    >
+                      <option value="">Select Background Effect</option>
+                      <option value="solid-color-background">Solid Color Background</option>
+                      <option value="soft-light">Soft Light</option>
+                      <option value="sunlight-glow">Sunlight Glow</option>
+                      <option value="moonlight">Moonlight</option>
+                      <option value="sparkle-particles">Sparkle Particles</option>
+                      <option value="smoky-mist">Smoky Mist</option>
+                      <option value="foggy-haze">Foggy Haze</option>
+                      <option value="gradient-flow">Gradient Flow</option>
+                      <option value="vaporwave-neon">Vaporwave Neon</option>
+                      <option value="bokeh-blur">Bokeh Blur</option>
+                      <option value="shadow-play">Shadow Play</option>
+                      <option value="holographic-effect">Holographic Effect</option>
+                      <option value="glassmorphism">Glassmorphism</option>
+                      <option value="minimal-clean">Minimal Clean</option>
+                    </select>
+                  </div>
+                  <div style={styles.themeField}>
+                    <label style={styles.themeLabel}>Action</label>
+                    <select
+                      value={action}
+                      onChange={(e) => setAction(e.target.value)}
+                      style={{ ...styles.themeSelect, opacity: !subcategory || !product ? 0.5 : 1, cursor: !subcategory || !product ? 'not-allowed' : 'pointer' }}
+                      disabled={!subcategory || !product}
+                    >
+                      <option value="">Select Action</option>
+                      <option value="holding">Holding</option>
+                      <option value="using-product">Using Product</option>
+                      <option value="showcasing">Showcasing</option>
+                      <option value="unboxing">Unboxing</option>
+                      <option value="cooking">Cooking</option>
+                      <option value="chopping">Chopping</option>
+                      <option value="serving">Serving</option>
+                      <option value="cleaning">Cleaning</option>
+                      <option value="organizing">Organizing</option>
+                      <option value="applying-makeup">Applying Makeup</option>
+                      <option value="recording">Recording</option>
+                      <option value="gaming">Gaming</option>
+                      <option value="typing">Typing</option>
+                      <option value="lifting">Lifting</option>
+                      <option value="yoga-pose">Yoga Pose</option>
+                    </select>
+                  </div>
 
-              </div>
+                </div>
               )}
             </div>
 
             {/* Upload Section */}
-            <div style={{...styles.section, opacity: !subcategory || !product ? 0.5 : 1, pointerEvents: !subcategory || !product ? 'none' : 'auto', cursor: !subcategory || !product ? 'not-allowed' : 'auto'}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px'}}>
+            <div style={{ ...styles.section, opacity: !subcategory || !product ? 0.5 : 1, pointerEvents: !subcategory || !product ? 'none' : 'auto', cursor: !subcategory || !product ? 'not-allowed' : 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <h3 style={styles.sectionTitle}>Upload Images</h3>
-                <div 
-                  style={{position: 'relative', display: 'inline-block'}}
+                <div
+                  style={{ position: 'relative', display: 'inline-block' }}
                   onMouseEnter={() => setActiveTooltip('upload')}
                   onMouseLeave={() => setActiveTooltip(null)}
                 >
@@ -787,9 +787,9 @@ function ImageOnlyPage() {
                 </div>
               </div>
               <label style={styles.uploadBox}>
-                <input 
-                  type="file" 
-                  multiple 
+                <input
+                  type="file"
+                  multiple
                   accept="image/*"
                   onChange={handleImageUpload}
                   disabled={!subcategory || !product}
@@ -797,8 +797,8 @@ function ImageOnlyPage() {
                 />
                 <div style={styles.uploadContent}>
                   <div style={styles.uploadIcon}>📤</div>
-                  <p style={{...styles.uploadText, color: isDarkMode ? '#ffffff' : '#1e293b'}}>Drag & drop or click to upload</p>
-                  <p style={{...styles.uploadSubtext, color: isDarkMode ? '#6b7280' : '#334155'}}>Min 1 image (Main Product Image)</p>
+                  <p style={{ ...styles.uploadText, color: isDarkMode ? '#ffffff' : '#1e293b' }}>Drag & drop or click to upload</p>
+                  <p style={{ ...styles.uploadSubtext, color: isDarkMode ? '#6b7280' : '#334155' }}>Min 1 image (Main Product Image)</p>
                 </div>
               </label>
 
@@ -816,7 +816,7 @@ function ImageOnlyPage() {
                         onClick={() => setPreviewImage(img)}
                       >
                         <img src={img.src} alt={img.name} style={styles.previewImage} />
-                        <button 
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
                             removeImage(img.id);
@@ -834,11 +834,11 @@ function ImageOnlyPage() {
             </div>
 
             {/* Generated Images Section */}
-            <div style={{...styles.section, opacity: !subcategory || !product ? 0.5 : 1, pointerEvents: !subcategory || !product ? 'none' : 'auto', cursor: !subcategory || !product ? 'not-allowed' : 'auto'}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px'}}>
+            <div style={{ ...styles.section, opacity: !subcategory || !product ? 0.5 : 1, pointerEvents: !subcategory || !product ? 'none' : 'auto', cursor: !subcategory || !product ? 'not-allowed' : 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <h3 style={styles.sectionTitle}>Prism Images</h3>
-                <div 
-                  style={{position: 'relative', display: 'inline-block'}}
+                <div
+                  style={{ position: 'relative', display: 'inline-block' }}
                   onMouseEnter={() => setActiveTooltip('prism')}
                   onMouseLeave={() => setActiveTooltip(null)}
                 >
@@ -855,8 +855,8 @@ function ImageOnlyPage() {
                   { id: 0, name: 'Main Image ' },
                   { id: 1, name: 'Advanced Variations' }
                 ].map((infographic) => (
-                  <div 
-                    key={infographic.id} 
+                  <div
+                    key={infographic.id}
                     style={{
                       ...styles.infographicRow,
                       ...(infographic.id === 1 && {
@@ -893,7 +893,7 @@ function ImageOnlyPage() {
                       )}
                     </div>
                     <div style={styles.infographicContent}>
-                      
+
                       {/* Input Images Drop Zone */}
                       <div style={styles.columnSection}>
                         <label style={styles.columnLabel}>Input Images</label>
@@ -998,8 +998,8 @@ function ImageOnlyPage() {
 
                       {/* Generate Button */}
                       <div style={styles.columnSectionButton}>
-                        <div style={{height: 'calc(0.7rem + 6px)', marginBottom: '6px'}}></div>
-                        <div style={{marginTop: '15px'}}>
+                        <div style={{ height: 'calc(0.7rem + 6px)', marginBottom: '6px' }}></div>
+                        <div style={{ marginTop: '15px' }}>
                           <button
                             style={{
                               ...styles.generateButtonLarge,
@@ -1789,27 +1789,6 @@ const styles = {
     justifyContent: 'center',
     alignItems: 'center'
   },
-  previewBoxLarge: {
-    background: 'rgba(0, 0, 0, 0.3)',
-    border: '2px solid var(--accent-primary)',
-    borderRadius: '12px',
-    minHeight: '200px',
-    height: '200px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 4px 24px rgba(0, 217, 255, 0.2)'
-  },
-  downloadSection: {
-    marginTop: '24px',
-    padding: '20px',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
   downloadApprovedButton: {
     background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
     color: '#ffffff',
@@ -1869,20 +1848,6 @@ const styles = {
     fontFamily: '"Inter", sans-serif',
     resize: 'vertical',
     outline: 'none'
-  },
-  generateButton: {
-    background: 'linear-gradient(90deg, #00ffc8 0%, #00b4ff 100%)',
-    color: '#000',
-    border: 'none',
-    padding: '10px 28px',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 0 20px rgba(0, 255, 200, 0.5)',
-    width: '100%',
-    letterSpacing: '0.5px'
   },
   placeholderIcon: {
     fontSize: '1.8rem',
@@ -2072,22 +2037,6 @@ const styles = {
     fontSize: '0.72rem',
     fontWeight: '800',
     marginLeft: '4px',
-  },
-  closeButton: {
-    position: 'absolute',
-    top: '10px',
-    right: '10px',
-    background: 'rgba(255, 50, 50, 0.8)',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '50%',
-    width: '28px',
-    height: '28px',
-    cursor: 'pointer',
-    fontSize: '1.2rem',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center'
   },
   previewImageFull: {
     width: '100%',

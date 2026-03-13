@@ -2,26 +2,8 @@
 <html>
 
 <head>
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&amp;display=swap" rel="stylesheet">
     <style>
-        :root {
-            --accent-color: {
-                    {
-                    theme_color or '#e98ea1'
-                }
-            }
-
-            ;
-
-            --text-color: {
-                    {
-                    text_color or '#ffffff'
-                }
-            }
-
-            ;
-        }
-
         body,
         html {
             margin: 0;
@@ -29,7 +11,7 @@
             width: 2000px;
             height: 2000px;
             overflow: hidden;
-            font-family: 'Open Sans', sans-serif;
+            font-family: 'Playfair Display', serif;
         }
 
         .canvas {
@@ -38,95 +20,71 @@
             position: relative;
             background-image: url('{{ background_image_data }}');
             background-size: cover;
+        }
+
+        .text-zone {
             display: flex;
-            align-items: center;
-            padding: 150px;
-            box-sizing: border-box;
-            justify-content: flex-start;
-        }
-
-        .canvas.pos-right {
-            justify-content: flex-start;
-        }
-
-        .canvas.pos-left {
-            justify-content: flex-end;
-        }
-
-        .steps-container {
-            width: 900px;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(40px);
-            padding: 100px;
-            border-radius: 60px;
-            border-left: 30px solid var(--accent-color);
-            box-shadow: 0 40px 120px rgba(0, 0, 0, 0.5);
-        }
-
-        .step {
-            display: flex;
-            align-items: flex-start;
-            gap: 40px;
-            margin-bottom: 70px;
-            position: relative;
-        }
-
-        .step:not(:last-child)::after {
-            content: '';
-            position: absolute;
-            left: 55px;
-            top: 130px;
-            width: 4px;
-            height: 60px;
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .number {
-            width: 110px;
-            height: 110px;
-            background: var(--accent-color);
-            color: #000;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
+            flex-direction: column;
             justify-content: center;
-            font-size: 60px;
-            font-weight: 800;
-            flex-shrink: 0;
-            box-shadow: 0 10px 30px rgba(233, 142, 161, 0.4);
+            padding: 40px;
+            box-sizing: border-box;
+            overflow: hidden;
         }
 
-        .content {
-            flex-grow: 1;
-        }
+        /* Dynamic Layout Engine - UNCHANGED */
+        .layout-left .text-zone { grid-column: 1 / 3; grid-row: 2; width: 45%; margin-left: 5%; }
+        .layout-right .text-zone { grid-column: 2 / 4; grid-row: 2; width: 45%; margin-left: auto; margin-right: 5%; }
+        .layout-top .text-zone { grid-column: 2; grid-row: 1 / 3; width: 85%; margin: 5% auto 0 auto; height: fit-content; }
+        .layout-bottom .text-zone { grid-column: 2; grid-row: 2 / 4; width: 85%; margin: auto auto 5% auto; height: fit-content; }
 
-        .step-title {
-            font-size: 65px;
-            color: var(--text-color);
-            font-weight: 700;
-            margin-bottom: 15px;
+        .headline {
+            /* FIXED: Modern CSS clamp() - Floor: 110px, Cap: 180px */
+            font-size: clamp(90px, 5vw, 160px);
+            color: {{ theme_color | default('#e98ea1') }};
+            font-weight: 900;
             text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            margin-bottom: 30px;
         }
 
-        .step-desc {
-            font-size: 45px;
-            color: var(--text-color);
-            opacity: 0.8;
-            line-height: 1.3;
+        .bullet-item {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 15px;
+        }
+
+        .accent-dot {
+            /* FIXED: Modern CSS clamp() - Floor: 35px */
+            width: clamp(35px, 3vw, 50px);
+            height: clamp(35px, 3vw, 50px);
+            min-width: clamp(35px, 3vw, 50px);
+            background: {{ theme_color | default('#e98ea1') }};
+            border-radius: 50%;
+            box-shadow: 0 0 20px {{ theme_color | default('#e98ea1') }}AA;
+        }
+
+        .bullet-text {
+            /* FIXED: Modern CSS clamp() - Floor: 70px, Cap: 105px */
+            font-size: clamp(65px, 3.5vw, 95px);
+            color: {{ text_color | default('#ffffff') }};
+            font-weight: 400;
+            text-shadow: 0 3px 15px rgba(0, 0, 0, 0.6),
+                         0 1px 4px rgba(0, 0, 0, 0.4);
+            line-height: 1.25;
         }
     </style>
 </head>
 
-<body>
-    <div class="canvas pos-{{ position or 'right' }}">
-        <div class="steps-container">
+<body class="layout-{{ position|default('right') }}">
+    <div class="canvas">
+        <div class="text-zone">
+            <div class="headline">{{ headline }}</div>
             {% for item in bullets %}
-            <div class="step">
-                <div class="number">{{ loop.index }}</div>
-                <div class="content">
-                    <div class="step-title">{{ item.text }}</div>
-                    <div class="step-desc">{{ item.description or 'Experience the best quality.' }}</div>
-                </div>
+            <div class="bullet-item">
+                <div class="accent-dot"></div>
+                <div class="bullet-text">{{ item.text }}</div>
             </div>
             {% endfor %}
         </div>
@@ -134,3 +92,4 @@
 </body>
 
 </html>
+

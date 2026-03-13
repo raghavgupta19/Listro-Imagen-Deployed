@@ -1731,27 +1731,6 @@ const styles = {
     justifyContent: 'center',
     alignItems: 'center'
   },
-  previewBoxLarge: {
-    background: 'rgba(0, 0, 0, 0.3)',
-    border: '2px solid var(--accent-primary)',
-    borderRadius: '12px',
-    minHeight: '200px',
-    height: '200px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 4px 24px rgba(0, 217, 255, 0.2)'
-  },
-  downloadSection: {
-    marginTop: '24px',
-    padding: '20px',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
   downloadApprovedButton: {
     background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
     color: '#ffffff',
@@ -1811,20 +1790,6 @@ const styles = {
     fontFamily: '"Inter", sans-serif',
     resize: 'vertical',
     outline: 'none'
-  },
-  generateButton: {
-    background: 'linear-gradient(90deg, #00ffc8 0%, #00b4ff 100%)',
-    color: '#000',
-    border: 'none',
-    padding: '10px 28px',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 0 20px rgba(0, 255, 200, 0.5)',
-    width: '100%',
-    letterSpacing: '0.5px'
   },
   placeholderIcon: {
     fontSize: '1.8rem',

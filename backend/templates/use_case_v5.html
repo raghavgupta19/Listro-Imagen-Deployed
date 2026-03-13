@@ -2,26 +2,8 @@
 <html>
 
 <head>
-    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
     <style>
-        :root {
-            --accent-color: {
-                    {
-                    theme_color or '#e98ea1'
-                }
-            }
-
-            ;
-
-            --text-color: {
-                    {
-                    text_color or '#ffffff'
-                }
-            }
-
-            ;
-        }
-
         body,
         html {
             margin: 0;
@@ -29,7 +11,7 @@
             width: 2000px;
             height: 2000px;
             overflow: hidden;
-            font-family: 'Oranienbaum', serif;
+            font-family: 'Inter', sans-serif;
         }
 
         .canvas {
@@ -38,98 +20,92 @@
             position: relative;
             background-image: url('{{ background_image_data }}');
             background-size: cover;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
         }
 
-        .canvas.pos-right {
-            justify-content: flex-start;
-        }
-
-        .canvas.pos-left {
-            justify-content: flex-end;
-        }
-
-        .side-panel {
-            width: 850px;
-            height: 100%;
-            background: linear-gradient(90deg, rgba(15, 15, 15, 0.95) 0%, rgba(15, 15, 15, 0.7) 100%);
-            backdrop-filter: blur(30px);
-            padding: 150px 100px;
+        .text-zone {
             display: flex;
             flex-direction: column;
             justify-content: center;
-            border-right: 2px solid var(--accent-color);
-            box-shadow: 50px 0 150px rgba(0, 0, 0, 0.7);
-            animation: slideIn 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 40px;
+            box-sizing: border-box;
+            overflow: hidden;
         }
 
-        @keyframes slideIn {
-            from {
-                transform: translateX(-100%);
-            }
+        /* Dynamic Layout Engine - UNCHANGED */
+        .layout-left .text-zone { grid-column: 1 / 3; grid-row: 2; width: 45%; margin-left: 5%; }
+        .layout-right .text-zone { grid-column: 2 / 4; grid-row: 2; width: 45%; margin-left: auto; margin-right: 5%; }
+        .layout-top .text-zone { grid-column: 2; grid-row: 1 / 3; width: 85%; margin: 5% auto 0 auto; height: fit-content; }
+        .layout-bottom .text-zone { grid-column: 2; grid-row: 2 / 4; width: 85%; margin: auto auto 5% auto; height: fit-content; }
 
-            to {
-                transform: translateX(0);
-            }
+        .top-line {
+            width: 120px;
+            height: 10px;
+            background: {{ theme_color | default('#e98ea1') }};
+            margin-bottom: 25px;
+            border-radius: 5px;
         }
 
         .headline {
-            font-size: 110px;
-            color: var(--accent-color);
+            /* FIXED: Modern CSS clamp() - Floor: 110px, Cap: 180px */
+            font-size: clamp(90px, 4.5vw, 160px);
+            color: {{ theme_color | default('#e98ea1') }};
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 12px;
-            margin-bottom: 120px;
-            line-height: 1;
+            letter-spacing: 4px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5),
+                         0 2px 6px rgba(0, 0, 0, 0.3);
+            margin-bottom: 25px;
         }
 
-        .point {
+        .bullet-item {
             display: flex;
-            align-items: flex-start;
-            gap: 40px;
-            margin-bottom: 80px;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 15px;
         }
 
-        .diamond-wrap {
-            width: 70px;
-            height: 70px;
-            background: var(--accent-color);
-            transform: rotate(45deg);
+        .icon-badge {
+            /* FIXED: Modern CSS clamp() - Floor: 70px */
+            width: clamp(65px, 4vw, 85px);
+            height: clamp(65px, 4vw, 85px);
+            min-width: clamp(65px, 4vw, 85px);
+            background: {{ theme_color | default('#e98ea1') }};
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-            margin-top: 15px;
-            box-shadow: 0 0 30px var(--accent-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         }
 
-        .diamond-wrap svg {
-            transform: rotate(-45deg);
-            width: 40px;
-            height: 40px;
-            fill: #000;
+        .icon-badge svg {
+            width: 55%;
+            height: 55%;
+            fill: #fff;
         }
 
-        .point-text {
-            font-size: 65px;
-            color: var(--text-color);
-            font-weight: 400;
-            line-height: 1.3;
+        .bullet-text {
+            /* FIXED: Modern CSS clamp() - Floor: 82px, Cap: 118px */
+            font-size: clamp(70px, 3.8vw, 105px);
+            color: {{ text_color | default('#ffffff') }};
+            font-weight: 600;
+            text-shadow: 0 3px 15px rgba(0, 0, 0, 0.6),
+                         0 1px 4px rgba(0, 0, 0, 0.4);
+            line-height: 1.2;
         }
     </style>
 </head>
 
-<body>
-    <div class="canvas pos-{{ position or 'right' }}">
-        <div class="side-panel">
-            <div class="headline">Highlights</div>
+<body class="layout-{{ position|default('right') }}">
+    <div class="canvas">
+        <div class="text-zone">
+            <div class="top-line"></div>
+            <div class="headline">{{ headline }}</div>
             {% for item in bullets %}
-            <div class="point">
-                <div class="diamond-wrap">
+            <div class="bullet-item">
+                <div class="icon-badge">
                     {{ item.icon_svg_content | safe }}
                 </div>
-                <div class="point-text">{{ item.text }}</div>
+                <div class="bullet-text">{{ item.text }}</div>
             </div>
             {% endfor %}
         </div>
@@ -137,3 +113,4 @@
 </body>
 
 </html>
+

@@ -50,3 +50,37 @@ def get_gemini_client():
         _gemini_client = GeminiImageClient()
 
     return _gemini_client.get()
+
+
+class GeminiVisionClient:
+    """
+    Loads Gemini for Vision tasks (gemini-1.5-flash) using service account credentials.
+    """
+    
+    def __init__(self):
+        self.model = None
+        self._initialize()
+
+    def _initialize(self):
+        try:
+            logger.info("🔐 Setting up Gemini Vision with service account...")
+            if not ensure_gemini_configured():
+                raise RuntimeError("Failed to configure Gemini API")
+            
+            logger.info("✅ Gemini Vision model initialized with service account credentials")
+            self.model = genai.GenerativeModel("gemini-1.5-flash")
+
+        except Exception as e:
+            logger.error(f"❌ Could not initialize Gemini Vision model: {e}")
+            raise RuntimeError("Gemini Vision initialization failed")
+
+    def get(self):
+        return self.model
+
+_vision_client = None
+
+def get_vision_client():
+    global _vision_client
+    if _vision_client is None:
+        _vision_client = GeminiVisionClient()
+    return _vision_client.get()

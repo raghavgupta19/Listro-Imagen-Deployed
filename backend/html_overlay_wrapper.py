@@ -1,14 +1,15 @@
-"""
-Integration wrapper for HTML/Playwright infographic generation.
-This module provides a bridge between the existing Flask API and the new HTML-based approach.
+"""Integration wrapper for HTML/Playwright infographic generation.
+This module provides a bridge between the Flask API and Playwright HTML-based rendering.
+Uses cv2 instead of PIL for image operations (PIL removed from requirements).
 """
 
 import os
 import tempfile
 import base64
+import cv2
+import numpy as np
 import logging
-from PIL import Image
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 from generate_infographic import generate_infographic, detect_safe_zones, extract_dominant_colors
 from utils.icon_engine import enrich_bullets
 
@@ -16,18 +17,18 @@ logger = logging.getLogger(__name__)
 
 
 def apply_html_overlay(
-    base_image: Image.Image,
-    product_image: Image.Image = None,
+    base_image: Union[np.ndarray, bytes],
+    product_image: Union[np.ndarray, bytes] = None,
     overlay_data: Dict = None,
     theme_color: str = "#e98ea1",
     font_family: str = "'Montserrat', sans-serif"
-) -> Image.Image:
+) -> np.ndarray:
     """
     Apply HTML-based 40/60 layout: 40% product image + 60% text overlay.
     
     Args:
-        base_image: PIL Image object (AI-generated background)
-        product_image: PIL Image object (product photo for 40% zone)
+        base_image: OpenCV numpy array or PNG bytes (AI-generated background)
+        product_image: OpenCV numpy array or PNG bytes (product photo for 40% zone), optional
         overlay_data: Dictionary containing:
             - headline: Main title text (optional)
             - bullets: List of bullet point dicts [{text, icon_path}, ...]
@@ -35,15 +36,34 @@ def apply_html_overlay(
         font_family: CSS font family string
     
     Returns:
-        PIL Image with 40% product + 60% text overlay
+        OpenCV numpy array (BGR format, PNG data) with 40% product + 60% text overlay
     """
     logger.info("🎨 Using HTML/Playwright 40/60 layout approach")
     
+    # Convert input image to file if needed
+    # Handle numpy array or bytes input
+    if isinstance(base_image, bytes):
+        base_image_arr = cv2.imdecode(np.frombuffer(base_image, np.uint8), cv2.IMREAD_COLOR)
+    elif isinstance(base_image, np.ndarray):
+        base_image_arr = base_image
+    else:
+        raise ValueError(f"base_image must be numpy array or bytes, got {type(base_image)}")
+    
+    if product_image is not None:
+        if isinstance(product_image, bytes):
+            product_image_arr = cv2.imdecode(np.frombuffer(product_image, np.uint8), cv2.IMREAD_COLOR)
+        elif isinstance(product_image, np.ndarray):
+            product_image_arr = product_image
+        else:
+            product_image_arr = None
+    else:
+        product_image_arr = None
+    
     # Create temporary directory for processing
     with tempfile.TemporaryDirectory() as temp_dir:
-        # Save base image to temp file
+        # Save base image to temp file using cv2
         temp_bg_path = os.path.join(temp_dir, "background.png")
-        base_image.save(temp_bg_path, format="PNG")
+        cv2.imwrite(temp_bg_path, base_image_arr)
         
         # 1. TEMPLATE SELECTION (Now passed from ai/image_generator.py)
         selected_template = overlay_data.get('template_name', 'infographic_template.html')
@@ -128,17 +148,20 @@ def apply_html_overlay(
                 product_image_path=temp_product_path
             )
             
-            # Load the generated PNG
-            result_image = Image.open(output_path)
-            logger.info("✅ HTML overlay applied successfully")
+            # Load the generated PNG using cv2 (no PIL)
+            result_image = cv2.imread(output_path)
+            if result_image is None:
+                logger.error(f"❌ Failed to load PNG from {output_path}")
+                return None
+            logger.info(f"✅ HTML overlay applied successfully - Dimensions: {result_image.shape}")
             
             return result_image
             
         except Exception as e:
             logger.error(f"❌ HTML overlay generation failed: {e}")
             logger.exception("Full traceback:")
-            # Fallback to original image
-            return base_image
+            # Return None - no PIL fallback available anymore
+            return None
 
 
 def convert_overlay_data_to_html_format(overlay_type: str, overlay_data: Dict) -> Dict:
@@ -153,11 +176,13 @@ def convert_overlay_data_to_html_format(overlay_type: str, overlay_data: Dict) -
         Standardized dictionary for HTML template
     """
     standardized = {
+        # `headline` is what most HTML templates render as the main title/quote text
         'headline': '',
         'bullets': [],
         'theme_color': '#e98ea1',
         'font_family': "'Montserrat', sans-serif",
-        'overlay_type': overlay_type  # Preserve overlay type for template selection
+        'overlay_type': overlay_type,  # Preserve overlay type for template selection
+        'position': overlay_data.get('position', 'right') # Default right, overridden by AI vision
     }
     
     # Extract headline/title — accepts 'headline', 'title', 'heading', or 'main_text'
@@ -167,8 +192,28 @@ def convert_overlay_data_to_html_format(overlay_type: str, overlay_data: Dict) -
     )
     
     def _clean(t):
-        """Strip leading bullet/dash markers and whitespace from text."""
-        return t.lstrip('•·●▪-–—* ').strip() if t else ''
+        """
+        Normalize bullet/line text coming from the frontend.
+
+        - Strips leading bullet/dash markers
+        - Removes leading emoji / symbol sequences that fonts might not support
+        - Collapses internal whitespace
+        """
+        if not t:
+            return ''
+
+        import re
+
+        # Strip common bullet markers first
+        s = t.lstrip('•·●▪-–—* ').strip()
+
+        # Remove a leading run of non-alphanumeric/non-# characters (emoji, icons, etc.)
+        # Example: \"🌸 Boosts Confidence\" → \"Boosts Confidence\"
+        s = re.sub(r'^[^A-Za-z0-9#]+', '', s).lstrip()
+
+        # Collapse repeated whitespace
+        s = re.sub(r'\\s+', ' ', s)
+        return s
 
     # Extract bullets based on overlay type
     if overlay_type == 'key_ingredients':
@@ -185,22 +230,46 @@ def convert_overlay_data_to_html_format(overlay_type: str, overlay_data: Dict) -
     
     elif overlay_type == 'use_cases':
         use_cases = overlay_data.get('use_cases', overlay_data.get('bullets', []))
+        cleaned_bullets = []
         for case in use_cases:
             if isinstance(case, dict):
-                standardized['bullets'].append({
-                    'text': _clean(case.get('text', case.get('description', ''))),
-                    'icon_svg_path': case.get('icon', '')
-                })
-            elif isinstance(case, str):
-                standardized['bullets'].append({
-                    'text': _clean(case),
-                    'icon_svg_path': ''
-                })
+                text_val = _clean(case.get('text', case.get('description', '')))
+                icon_val = case.get('icon', '')
+            else:
+                text_val = _clean(str(case))
+                icon_val = ''
+
+            if not text_val:
+                continue
+
+            # Shorten very long bullet sentences to the first phrase/sentence for better layout
+            # This keeps bullets punchy like high-quality ecommerce creatives.
+            if len(text_val) > 110:
+                import re
+                parts = re.split(r'[.!?]', text_val)
+                first_clause = parts[0].strip()
+                if len(first_clause) >= 40:
+                    text_val = first_clause
+
+            cleaned_bullets.append({
+                'text': text_val,
+                'icon_svg_path': icon_val
+            })
+
+        # Limit to a reasonable number of bullets for visual clarity
+        standardized['bullets'] = cleaned_bullets[:6]
+        # Some older templates/paths may look for `use_cases` explicitly
+        standardized['use_cases'] = [b['text'] for b in standardized['bullets']]
     
     elif overlay_type in ['marketing_quotes', 'marketing_quote']:
         # For marketing quotes, use the quote field directly
         quote_text = overlay_data.get('quote', overlay_data.get('text', ''))
         if quote_text:
+            # Clean hallucinated symbols and encoding artifacts
+            import re
+            quote_text = re.sub(r'[â^~…\.\-]+', ' ', quote_text).strip()
+            quote_text = re.sub(r'\s+', ' ', quote_text)
+            
             # Split quote into lines for display
             quote_lines = [line.strip() for line in quote_text.split('\n') if line.strip()]
             # For HTML templates, we want the FULL quote in headline usually, 
@@ -215,6 +284,10 @@ def convert_overlay_data_to_html_format(overlay_type: str, overlay_data: Dict) -
             # Fallback if no quote text
             standardized['headline'] = overlay_data.get('headline', '')
             standardized['overlay_type'] = 'marketing_quotes'
+
+        # Mirror the author field if present (templates may add it later)
+        if 'author' in overlay_data and overlay_data.get('author'):
+            standardized['author'] = overlay_data.get('author')
 
     elif overlay_type in ['relevance_stats', 'statistics', 'stats']:
         # For statistics, extract value/label pairs

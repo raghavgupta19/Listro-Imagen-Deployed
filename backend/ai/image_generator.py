@@ -3,23 +3,21 @@ Image Generator for Listro Imagen
 ---------------------------------
 Handles:
 1. Passing prompts + reference images to Gemini
-2. Applying advanced overlays via overlay engine (PIL-based or HTML/Playwright)
+2. Applying advanced overlays via HTML/Playwright rendering
 3. Returning final Base64 JPEG
 """
 
-import io
 import base64
 import logging
 import numpy as np
 import cv2
 from typing import List
 from datetime import datetime
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageStat
 
 from ai.model_client import get_gemini_client
 from ai.prompt_builder import build_prompt
-from utils.overlay_renderer import apply_infographic_overlay
-from utils.gcs_manager import upload_image_from_pil
+from ai.vision_layout_analyzer import get_ai_layout_hint
+from utils.gcs_manager import upload_image_to_gcs
 from utils.bigquery_logger import insert_imagen_data
 
 logger = logging.getLogger(__name__)
@@ -31,37 +29,36 @@ try:
     logger.info("✅ HTML OVERLAY MODULE SUCCESSFULLY IMPORTED - Playwright rendering ENABLED")
 except ImportError as e:
     HTML_OVERLAY_AVAILABLE = False
-    logger.warning(f"❌ HTML overlay wrapper not available - falling back to PIL overlays. Error: {e}")
+    logger.error(f"❌ HTML overlay wrapper not available - this is REQUIRED. Error: {e}")
+    raise RuntimeError("HTML overlay wrapper is required and not available") from e
 
-# Import config for feature flag
+# Import config for feature flag - HTML overlay is NOW MANDATORY
 try:
     from config import USE_HTML_OVERLAY
     logger.info(f"✅ CONFIG LOADED - USE_HTML_OVERLAY={USE_HTML_OVERLAY}")
 except ImportError:
-    USE_HTML_OVERLAY = False
-    logger.warning("❌ Config not loaded - defaulting USE_HTML_OVERLAY=False")
+    USE_HTML_OVERLAY = True  # Force enabled since PIL is removed
+    logger.warning("❌ Config not loaded - forcing USE_HTML_OVERLAY=True (PIL removed)")
 
 
 # ------------------------------
 # MINI IMAGE DETECTION AND REMOVAL
 # ------------------------------
-def remove_mini_product_images(img: Image.Image, corner_threshold=0.30) -> Image.Image:
+def remove_mini_product_images(img_cv: np.ndarray, corner_threshold=0.30) -> np.ndarray:
     """
     Detect and remove small floating product images (like thumbnails in corners).
     Uses edge detection and contour analysis to find suspicious rectangular regions.
     
     Args:
-        img: PIL Image to process
+        img_cv: OpenCV numpy array to process
         corner_threshold: Portion of image dimensions considered as "corner" area (0.30 = 30%)
     
     Returns:
-        PIL Image with mini images removed (inpainted with surrounding background)
+        OpenCV numpy array with mini images removed (inpainted with surrounding background)
     """
     logger.info("🔍 Scanning for mini floating product images...")
     
-    # Convert to numpy array and OpenCV format
-    img_np = np.array(img)
-    img_cv = cv2.cvtColor(img_np, cv2.COLOR_RGB2BGR)
+    # Convert to grayscale
     gray = cv2.cvtColor(img_cv, cv2.COLOR_BGR2GRAY)
     
     h, w = gray.shape
@@ -133,310 +130,18 @@ def remove_mini_product_images(img: Image.Image, corner_threshold=0.30) -> Image
         # Use larger radius for better blending
         result = cv2.inpaint(img_cv, mask, 10, cv2.INPAINT_TELEA)
         
-        # Convert back to PIL
-        result_rgb = cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
-        return Image.fromarray(result_rgb)
+        # Return OpenCV format
+        return result
     else:
         logger.info("✅ No mini floating images detected - image is clean")
-        return img
+        return img_cv
 
 
 # ------------------------------
 # JPEG BYTE CONSTRAINTS
 # ------------------------------
-MIN_JPEG_BYTES = 101 * 1024
-MAX_JPEG_BYTES = 199 * 1024
-
-
-# ------------------------------
-# FONT HELPERS
-# ------------------------------
-def load_font(size, bold=False, font_type="Montserrat"):
-    """
-    Load font with specified type and size.
-    Supports: Montserrat, Arial, Times New Roman, Helvetica
-    """
-    font_paths = {
-        "Montserrat": [
-            "Montserrat-Bold.ttf" if bold else "Montserrat-Regular.ttf",
-        ],
-        "Arial": [
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ],
-        "Times New Roman": [
-            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-        ],
-        "Helvetica": [
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        ]
-    }
-    
-    # Try custom font type first
-    paths = font_paths.get(font_type, []) + [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    
-    for p in paths:
-        try:
-            return ImageFont.truetype(p, size)
-        except:
-            continue
-    return ImageFont.load_default()
-
-
-def parse_color(color_str):
-    """
-    Parse color string to RGB tuple.
-    Supports: 'white', 'black', 'red', 'blue', 'yellow', 'green', or hex like '#FFFFFF'
-    """
-    color_map = {
-        'white': (255, 255, 255),
-        'black': (0, 0, 0),
-        'red': (255, 0, 0),
-        'blue': (0, 0, 255),
-        'yellow': (255, 255, 0),
-        'green': (0, 255, 0),
-        'orange': (255, 165, 0),
-        'purple': (128, 0, 128),
-        'pink': (255, 192, 203),
-        'gray': (128, 128, 128),
-        'grey': (128, 128, 128),
-    }
-    
-    if not color_str:
-        return (255, 255, 255)  # Default white
-    
-    color_str = color_str.lower().strip()
-    
-    # Check color map
-    if color_str in color_map:
-        return color_map[color_str]
-    
-    # Try hex color
-    if color_str.startswith('#'):
-        try:
-            hex_str = color_str.lstrip('#')
-            return tuple(int(hex_str[i:i+2], 16) for i in (0, 2, 4))
-        except:
-            pass
-    
-    return (255, 255, 255)  # Default white
-
-
-# ------------------------------
-# JPEG Encoder – Ultra High Quality
-# ------------------------------
-def encode_jpeg(img: Image.Image, target_dimensions=None):
-    """Encode image to JPEG with ultra-high quality settings.
-    
-    NO RESIZING - Keep Gemini's original output dimensions to prevent blur.
-    
-    Args:
-        img: PIL Image to encode
-        target_dimensions: IGNORED - kept for compatibility
-        
-    Returns:
-        Base64 encoded JPEG string
-    """
-    if img.mode != "RGB":
-        img = img.convert("RGB")
-    
-    # NO RESIZING - Keep original dimensions from Gemini to prevent blur
-    logger.info(f"📐 Encoding image at native resolution: {img.size}")
-    
-    # Ultra-high quality JPEG encoding
-    # quality=100: Maximum quality for production images
-    # optimize=True: Optimize encoding without quality loss
-    # subsampling=0: 4:4:4 chroma subsampling (no color downsampling)
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=100, optimize=True, subsampling=0)
-    data = buf.getvalue()
-    
-    size_kb = len(data) / 1024
-    logger.info(f"📦 Ultra-HQ JPEG encoded: {size_kb:.1f} KB (quality=100, subsampling=0, dimensions={img.size})")
-
-    return base64.b64encode(data).decode("utf-8")
-
-
-# ------------------------------
-# TEXT OVERLAY (Use Cases / Ingredients / Comparison)
-# ------------------------------
-def overlay_text_block(base_img: Image.Image, heading: str, bullet_points: List[str], font_type="Montserrat", font_color="white"):
-    """
-    Creates a frosted glass text block on the right side.
-    Used for infographic types 1, 2, 3, 5.
-    Auto-adjusts font size based on content length.
-    """
-
-    img = base_img.copy().convert("RGBA")
-    W, H = img.size
-
-    # Box area (right side)
-    margin = int(W * 0.05)
-    box_width = int(W * 0.35)
-    box_x0 = W - box_width - margin
-    box_y0 = int(H * 0.20)
-    box_y1 = int(H * 0.80)
-
-    # NO BLUR - Keep image sharp and clean
-    # region = img.crop((box_x0, box_y0, W - margin, box_y1))
-    # region = region.filter(ImageFilter.GaussianBlur(15))
-    # img.paste(region, (box_x0, box_y0))
-
-    # Apply semi-transparent overlay without blur
-    overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    draw.rounded_rectangle(
-        (box_x0, box_y0, W - margin, box_y1),
-        radius=25,
-        fill=(0, 0, 0, 150)
-    )
-    img = Image.alpha_composite(img, overlay)
-
-    # Parse font color
-    text_color = parse_color(font_color)
-
-    # Calculate total content to determine optimal font size
-    total_bullet_chars = sum(len(bp) for bp in bullet_points)
-    num_bullets = len(bullet_points)
-    
-    # Auto-adjust font sizes based on content (15% increase)
-    if total_bullet_chars > 300 or num_bullets > 6:
-        heading_size_ratio = 0.0368  # 0.032 * 1.15
-        text_size_ratio = 0.023      # 0.020 * 1.15
-        spacing = 8
-    elif total_bullet_chars > 200 or num_bullets > 4:
-        heading_size_ratio = 0.0437  # 0.038 * 1.15
-        text_size_ratio = 0.0276     # 0.024 * 1.15
-        spacing = 10
-    else:
-        heading_size_ratio = 0.05175 # 0.045 * 1.15
-        text_size_ratio = 0.0322     # 0.028 * 1.15
-        spacing = 12
-
-    # Draw text
-    draw = ImageDraw.Draw(img)
-    heading_font = load_font(int(H * heading_size_ratio), bold=True, font_type=font_type)
-    text_font = load_font(int(H * text_size_ratio), font_type=font_type)
-
-    x = box_x0 + 40
-    y = box_y0 + 40
-    max_text_width = box_width - 80  # Account for padding
-
-    # Heading - word wrap if needed
-    heading_lines = []
-    words = heading.split()
-    current_line = []
-    
-    for word in words:
-        test_line = " ".join(current_line + [word])
-        if draw.textlength(test_line, font=heading_font) < max_text_width:
-            current_line.append(word)
-        else:
-            if current_line:
-                heading_lines.append(" ".join(current_line))
-            current_line = [word]
-    if current_line:
-        heading_lines.append(" ".join(current_line))
-    
-    for line in heading_lines:
-        draw.text((x, y), line, fill=text_color, font=heading_font)
-        y += heading_font.size + 5
-    
-    y += 15  # Space after heading
-
-    # Bullet points with word wrapping
-    available_height = box_y1 - y - 40
-    
-    for bp in bullet_points:
-        # Word wrap bullet points
-        bp_lines = []
-        words = bp.split()
-        current_line = []
-        
-        for word in words:
-            test_line = " ".join(current_line + [word])
-            bullet_prefix = "• " if not current_line else "  "
-            if draw.textlength(bullet_prefix + test_line, font=text_font) < max_text_width:
-                current_line.append(word)
-            else:
-                if current_line:
-                    bp_lines.append(" ".join(current_line))
-                current_line = [word]
-        if current_line:
-            bp_lines.append(" ".join(current_line))
-        
-        # Draw bullet lines
-        for i, line in enumerate(bp_lines):
-            if y + text_font.size > box_y1 - 20:  # Stop if out of space
-                break
-            prefix = "• " if i == 0 else "  "
-            draw.text((x, y), prefix + line, fill=text_color, font=text_font)
-            y += text_font.size + spacing
-        
-        if y + text_font.size > box_y1 - 20:
-            break
-
-    return img.convert("RGB")
-
-
-# ------------------------------
-# QUOTE OVERLAY (Marketing Quotes)
-# ------------------------------
-def overlay_quote(base_img: Image.Image, quote: str, font_type="Montserrat", font_color="white"):
-    img = base_img.copy().convert("RGBA")
-    W, H = img.size
-
-    draw = ImageDraw.Draw(img)
-    
-    # Parse font color
-    text_color = parse_color(font_color)
-    
-    # INCREASED font sizes - Bold, impactful style like "PLAY LOUD. PLAY BOLD."
-    # Auto-adjust font size based on quote length (15% increase applied)
-    quote_length = len(quote)
-    if quote_length > 150:
-        font_size_ratio = 0.07475  # 0.065 * 1.15
-    elif quote_length > 100:
-        font_size_ratio = 0.092    # 0.080 * 1.15
-    elif quote_length > 60:
-        font_size_ratio = 0.10925  # 0.095 * 1.15
-    else:
-        font_size_ratio = 0.1265   # 0.110 * 1.15
-    
-    # Use BOLD font for impactful look
-    font = load_font(int(H * font_size_ratio), bold=True, font_type=font_type)
-
-    # center area - word wrap
-    lines = []
-    words = quote.split()
-    curr = []
-    max_width = int(W * 0.45)
-
-    for w in words:
-        test = " ".join(curr + [w])
-        if draw.textlength(test, font) < max_width:
-            curr.append(w)
-        else:
-            if curr:
-                lines.append(" ".join(curr))
-            curr = [w]
-    if curr:
-        lines.append(" ".join(curr))
-
-    # Center vertically
-    line_spacing = int(font.size * 0.3)  # Slightly increased spacing for better readability
-    total_height = len(lines) * font.size + (len(lines) - 1) * line_spacing
-    y = (H - total_height) // 2
-
-    # Draw each line
-    for line in lines:
-        x = W - int(W * 0.40)
-        draw.text((x, y), line, fill=text_color, font=font)
-        y += font.size + line_spacing
-
-    return img.convert("RGB")
+# PIL overlay functions removed - using Playwright-only for text overlays
+# All text rendering is now done via HTML/Playwright in apply_html_overlay()
 
 
 # ------------------------------
@@ -466,37 +171,41 @@ def generate_infographic(
     gemini = get_gemini_client()
 
     # ── ROTATION & POSITIONING LOGIC ──
-    # Select variation based on timestamp to ensure rotation
-    import time
-    timestamp_ms = int(time.time() * 1000)
-    variation_id = (timestamp_ms % 5) # 0-4
+    # Use a file-based counter to guarantee a DIFFERENT template each call
+    counter_file = '/tmp/infographic_variation_counter.txt'
+    try:
+        with open(counter_file, 'r') as f:
+            prev = int(f.read().strip())
+    except (FileNotFoundError, ValueError):
+        prev = -1
+    variation_id = (prev + 1) % 5
+    with open(counter_file, 'w') as f:
+        f.write(str(variation_id))
+    logger.info(f"🔄 Rotation counter: prev={prev} → new={variation_id}")
     
     # Selection of template and positioning based on infographic type
     selected_template = ""
     suggested_position = "right" # Default fallback
     
     if overlay_type in ['marketing_quotes', 'marketing_quote']:
-        # V1: Center text (needs product TOP or BOTTOM) -> Use BOTTOM
-        # V2: Left text panel -> Needs product RIGHT
-        # V3: Top header/text -> Needs product BOTTOM
-        # V4: Left text (editorial) -> Needs product RIGHT
-        # V5: Diagonal/Left -> Needs product RIGHT
+        # V1: Bottom gradient quote
+        # V2: Left editorial quote
+        # V3: Top gradient quote
+        # V4: Right decorative quote
+        # V5: Left modern quote
         templates = ['quote_v1.html', 'quote_v2.html', 'quote_v3.html', 'quote_v4.html', 'quote_v5.html']
-        positions = ['bottom', 'right', 'bottom', 'right', 'right']
+        positions = ['bottom', 'left', 'top', 'right', 'left']
         selected_template = templates[variation_id]
         suggested_position = positions[variation_id]
         logger.info(f"🎭 Rotation: Quote Variation {variation_id+1} -> {selected_template} (Pos: {suggested_position})")
     elif overlay_type in ['use_cases', 'use_case']:
-        # V1: Bottom product (bubbles above) -> Needs BOTTOM
-        # V2: Right checklist -> Needs LEFT (Wait, template might be Left-aligned checklist)
-        # Let's check template use_case_v2 - typically checklist is Left
-        # use_case_v1: usually centered/bubble
-        # use_case_v2: checklist (Left) -> Needs product RIGHT
-        # use_case_v3: grid -> flexible but often Top-heavy -> Needs product BOTTOM
-        # use_case_v4: numbered (Left) -> Needs product RIGHT
-        # use_case_v5: split (Left panel) -> Needs product RIGHT
+        # V1: Right floating text
+        # V2: Left accent-border list
+        # V3: Bottom gradient strip
+        # V4: Top bar with grid
+        # V5: Split-side (left+right flanking)
         templates = ['use_case_v1.html', 'use_case_v2.html', 'use_case_v3.html', 'use_case_v4.html', 'use_case_v5.html']
-        positions = ['bottom', 'right', 'bottom', 'right', 'right']
+        positions = ['right', 'left', 'bottom', 'top', 'right']
         selected_template = templates[variation_id]
         suggested_position = positions[variation_id]
         logger.info(f"📊 Rotation: Use Case Variation {variation_id+1} -> {selected_template} (Pos: {suggested_position})")
@@ -537,19 +246,25 @@ def generate_infographic(
     # Build content parts
     content = [final_prompt]
 
-    # Add product input images
+    # Add product input images (pass raw bytes, not PIL Images)
     num_input_images = min(len(input_images), 2)
     for i, raw in enumerate(input_images[:2]):
-        img = Image.open(io.BytesIO(raw))
-        logger.info(f"🖼️  Added input image {i+1}: {img.size} {img.mode}")
-        content.append(img)
+        logger.info(f"🖼️  Added input image {i+1}: {len(raw)} bytes")
+        image_part = {
+            "mime_type": "image/jpeg", # Assuming JPEG for uploads
+            "data": raw
+        }
+        content.append(image_part)
 
-    # Add inspirational images
+    # Add inspirational images (pass raw bytes, not PIL Images)
     num_inspiration_images = min(len(inspirational_images), 2)
     for i, raw in enumerate(inspirational_images[:2]):
-        img = Image.open(io.BytesIO(raw))
-        logger.info(f"✨ Added inspiration image {i+1}: {img.size} {img.mode}")
-        content.append(img)
+        logger.info(f"✨ Added inspiration image {i+1}: {len(raw)} bytes")
+        image_part = {
+            "mime_type": "image/jpeg",
+            "data": raw
+        }
+        content.append(image_part)
     
     logger.info(f"🎬 Calling Gemini with {len(content)} content parts ({num_input_images} input images, {num_inspiration_images} inspiration images)")
 
@@ -640,8 +355,12 @@ NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RU
 
     logger.info(f"✅ Gemini returned image data: {len(ai_image_bytes)} bytes")
     
-    base_img = Image.open(io.BytesIO(ai_image_bytes)).convert("RGB")
-    logger.info(f"📐 Gemini base image dimensions: {base_img.size[0]}x{base_img.size[1]} pixels")
+    # Load image using cv2 (no PIL)
+    base_img = cv2.imdecode(np.frombuffer(ai_image_bytes, np.uint8), cv2.IMREAD_COLOR)
+    if base_img is None:
+        logger.error("❌ Failed to decode Gemini image")
+        raise RuntimeError("Failed to decode image from Gemini.")
+    logger.info(f"📐 Gemini base image dimensions: {base_img.shape[1]}x{base_img.shape[0]} pixels (cv2 array)")
     
     # POST-PROCESSING: Remove any mini floating product images that Gemini added
     base_img = remove_mini_product_images(base_img, corner_threshold=0.25)
@@ -654,103 +373,150 @@ NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RU
     product_img = None
     if input_images and len(input_images) > 0:
         try:
-            product_img = Image.open(io.BytesIO(input_images[0])).convert("RGBA")
-            logger.info(f"📦 Product image loaded: {product_img.size}")
+            product_img = cv2.imdecode(np.frombuffer(input_images[0], np.uint8), cv2.IMREAD_COLOR)
+            if product_img is not None:
+                logger.info(f"📦 Product image loaded: {product_img.shape[1]}x{product_img.shape[0]} (cv2 array)")
         except Exception as e:
             logger.warning(f"⚠️  Could not load product image: {e}")
 
-    # Apply overlay using new modular overlay engine
+    # Upgrade legacy text inputs or frontend attributes into structured overlay_data
+    # so that the new modular overlay engine (HTML/PIL layouts + templates) is always used.
+    
+    # Map numeric infographic type -> logical overlay type
+    type_map = {
+        1: "use_cases",
+        2: "key_ingredients",
+        3: "relevance_stats",
+        4: "marketing_quotes",
+        5: "comparison",
+    }
+    
+    inferred_type = type_map.get(infographic_type)
+    if inferred_type:
+        overlay_type = overlay_type or inferred_type
+        
+        try:
+            # If overlay_data is missing or empty of content, try to build it from attributes
+            is_empty_data = not overlay_data or (
+                not overlay_data.get('bullets') and 
+                not overlay_data.get('use_cases') and 
+                not overlay_data.get('quote') and
+                not overlay_data.get('ingredients') and
+                not overlay_data.get('stats')
+            )
+            
+            if is_empty_data:
+                overlay_data = overlay_data or {}
+                
+                if inferred_type in ("use_cases", "key_ingredients", "comparison"):
+                    # Extract from attributes based on type, handle camelCase (React) and snake_case
+                    raw_text = ""
+                    if inferred_type == "use_cases":
+                        raw_text = attributes.get("useCaseBenefits") or attributes.get("use_cases") or attributes.get("benefits") or overlay_text
+                    elif inferred_type == "key_ingredients":
+                        raw_text = attributes.get("keyIngredients") or attributes.get("key_ingredients") or overlay_text
+                    elif inferred_type == "comparison":
+                        raw_text = attributes.get("useCaseBenefits") or attributes.get("comparison") or overlay_text
+                        
+                    if raw_text:
+                        if isinstance(raw_text, str):
+                            lines = [x.strip() for x in raw_text.split("\n") if x.strip()]
+                            # If first line looks like a title (short), use as heading
+                            if lines and len(lines[0]) < 40:
+                                overlay_data["heading"] = lines[0]
+                                overlay_data["bullets"] = lines[1:] if len(lines) > 1 else []
+                            else:
+                                overlay_data["bullets"] = lines
+                        elif isinstance(raw_text, list):
+                            overlay_data["bullets"] = raw_text
+                            
+                elif inferred_type == "relevance_stats":
+                    raw_stats = attributes.get("relevanceStats") or attributes.get("relevance_stats") or attributes.get("statistics") or overlay_text
+                    if raw_stats:
+                        if isinstance(raw_stats, str):
+                            lines = [x.strip() for x in raw_stats.split("\n") if x.strip()]
+                            overlay_data["heading"] = lines[0] if lines and len(lines[0]) < 30 else "PROVEN RESULTS"
+                            stats_lines = lines[1:] if len(lines) > 1 else lines
+                            overlay_data["stats"] = [{"value": l, "label": ""} for l in stats_lines]
+                        else:
+                            overlay_data["stats"] = raw_stats
+                            
+                elif inferred_type == "marketing_quotes":
+                    quote_text = attributes.get("quote") or overlay_text
+                    if quote_text:
+                        overlay_data["quote"] = quote_text
+
+                logger.info(
+                    f"🔄 Upgraded attribute/legacy inputs into structured overlay_data "
+                    f"(type={overlay_type}, keys={list(overlay_data.keys()) if isinstance(overlay_data, dict) else 'n/a'})"
+                )
+        except Exception as e:
+            logger.warning(f"⚠️  Failed to upgrade attributes/legacy text to structured data: {e}")
+
+    # Apply overlay using new modular overlay engine whenever we have type + data
     if overlay_type and overlay_data:
         logger.info(f"🎨 Applying MODULAR overlay engine - Type: {overlay_type}")
         logger.info(f"🎨 Overlay data keys: {list(overlay_data.keys())}")
         
         # Check if HTML overlay should be used
-        use_html = USE_HTML_OVERLAY and HTML_OVERLAY_AVAILABLE
-        logger.info(f"🎭 HTML Overlay Mode: {'ENABLED ✨' if use_html else 'DISABLED (using PIL)'}")
+        # Playwright/HTML overlay is MANDATORY (PIL removed)
+        logger.info(f"🎭 HTML/Playwright Overlay Mode: ENABLED (PIL removed)")
         
-        if use_html:
-            # NEW APPROACH: HTML/Playwright rendering
-            logger.info("🚀 Using HTML/Playwright rendering approach")
-            
-            # Convert overlay data to standardized format
-            html_data = convert_overlay_data_to_html_format(overlay_type, overlay_data)
-            
-            # Extract theme color from attributes
-            theme_color = attributes.get('theme_color', '#e98ea1')
-            # Only use font_color as theme accent if it's an explicit non-empty hex
-            font_color_val = attributes.get('font_color', '')
-            if font_color_val and isinstance(font_color_val, str) and font_color_val.startswith('#') and len(font_color_val) >= 4:
-                theme_color = font_color_val
-            
-            # Add selected template and position to overlay data
-            html_data['template_name'] = selected_template
-            html_data['position'] = suggested_position
+        # NEW APPROACH: HTML/Playwright rendering
+        logger.info("🚀 Using HTML/Playwright rendering approach")
+        
+        # Convert overlay data to standardized format
+        html_data = convert_overlay_data_to_html_format(overlay_type, overlay_data)
+        
+        # Extract theme color from attributes
+        theme_color = attributes.get('theme_color', '#e98ea1')
+        # Only use font_color as theme accent if it's an explicit non-empty hex
+        font_color_val = attributes.get('font_color', '')
+        if font_color_val and isinstance(font_color_val, str) and font_color_val.startswith('#') and len(font_color_val) >= 4:
+            theme_color = font_color_val
+        
+        # Add selected template and position to overlay data
+        html_data['template_name'] = selected_template
+        
+        # Verify layout with Gemini Vision, fallback to suggested_position
+        vision_hint = get_ai_layout_hint(ai_image_bytes)
+        final_position = vision_hint if vision_hint else suggested_position
+        logger.info(f"🎯 Final verified position for text overlay: {final_position.upper()}")
+        html_data['position'] = final_position
 
-            final_img = apply_html_overlay(
-                base_image=base_img,
-                product_image=product_img,
-                overlay_data=html_data,
-                theme_color=theme_color,
-                font_family=f"'{font_type or 'Montserrat'}', sans-serif"
-            )
-            logger.info(f"✅ HTML overlay applied - Final dimensions: {final_img.size}")
-        else:
-            # LEGACY APPROACH: PIL-based overlay
-            logger.info("🎨 Using legacy PIL-based overlay rendering")
-            
-            # Prepare theme for overlay
-            theme_config = {
-                'accent_color': (255, 107, 107),  # Default coral
-                'text_color': (255, 255, 255),     # White text
-                'bg_overlay': (0, 0, 0, 180)       # Semi-transparent black
-            }
-            
-            # Parse font color if provided
-            font_color_str = attributes.get('font_color', '#FFFFFF')
-            if font_color_str and font_color_str.startswith('#'):
-                try:
-                    r = int(font_color_str[1:3], 16)
-                    g = int(font_color_str[3:5], 16)
-                    b = int(font_color_str[5:7], 16)
-                    theme_config['text_color'] = (r, g, b)
-                except:
-                    pass
-            
-            # Image specs for layout hints
-            # No preferred zone - let intelligent zone detector analyze image and find best position
-            image_specs_layout = {}
-            
-            final_img = apply_infographic_overlay(
-                base_image=base_img,
-                overlay_type=overlay_type,
-                overlay_data=overlay_data,
-                theme=theme_config,
-                image_specs=image_specs_layout
-            )
-            logger.info(f"✅ PIL overlay applied successfully - Final dimensions: {final_img.size}")
+        final_img = apply_html_overlay(
+            base_image=base_img,
+            product_image=product_img,
+            overlay_data=html_data,
+            theme_color=theme_color,
+            font_family=f"'{font_type or 'Montserrat'}', sans-serif"
+        )
+        if final_img is None:
+            logger.error("❌ CRITICAL: HTML overlay failed and PIL is no longer available")
+            raise RuntimeError("HTML overlay rendering failed - no fallback available (PIL removed)")
     elif overlay_text:
-        # Fallback to legacy overlay for backward compatibility (only if new overlay wasn't used)
-        logger.info(f"🎨 Using LEGACY overlay for type {infographic_type}")
-        if infographic_type in [1, 2, 3, 5]:
-            bullets = [x.strip() for x in overlay_text.split("\n") if x.strip()]
-            heading = bullets[0] if bullets else ""
-            bullet_list = bullets[1:] if len(bullets) > 1 else bullets
-            final_img = overlay_text_block(base_img, heading, bullet_list, font_type=font_type or "Montserrat", font_color=attributes.get('font_color', 'white'))
-        elif infographic_type == 4:
-            final_img = overlay_quote(base_img, overlay_text, font_type=font_type or "Montserrat", font_color=attributes.get('font_color', 'white'))
-        else:
-            final_img = base_img
-        logger.info(f"✅ Legacy overlay applied successfully")
+        # Fallback overlay is NO LONGER AVAILABLE - PIL removed
+        logger.error(f"❌ Legacy overlay text provided but PIL is no longer available")
+        logger.error(f"   Please use structured overlay_data instead of overlay_text")
+        raise RuntimeError("Legacy overlay_text is not supported (PIL removed) - use overlay_data with overlay_type instead")
     else:
         # No overlay
         logger.info(f"ℹ️  No overlay requested - using base image as-is")
         final_img = base_img
 
+    # Encoding: convert cv2 array (BGR) to JPEG bytes
     logger.info(f"🔄 Encoding final image to ultra-high quality JPEG...")
-    logger.info(f"📐 Final image dimensions: {final_img.size}")
-    b64 = encode_jpeg(final_img)
+    logger.info(f"📐 Final image dimensions: {final_img.shape[1]}x{final_img.shape[0]} pixels")
+    
+    # Encode to JPEG with high quality using cv2
+    success, jpeg_bytes = cv2.imencode('.jpg', final_img, [cv2.IMWRITE_JPEG_QUALITY, 100])
+    if not success:
+        logger.error("❌ Failed to encode image to JPEG")
+        raise RuntimeError("Image encoding failed")
+    
+    b64 = base64.b64encode(jpeg_bytes.tobytes()).decode("utf-8")
     output_size = len(b64) * 3 / 4  # Approximate size in bytes
-    logger.info(f"✅ Final ultra-HQ JPEG encoded: ~{int(output_size/1024)} KB (base64: {len(b64)} chars)")
+    logger.info(f"✅ Final ultra-HQ JPEG encoded: ~{int(output_size/1024)} KB (quality=100, base64: {len(b64)} chars)")
 
     # ── Upload to Google Cloud Storage ────────────────────────────────
     # Generate filename with infographic info and timestamp
@@ -766,12 +532,11 @@ NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RU
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     image_filename = f"infographic_{type_name}_{product}_{timestamp}.jpg"
     
-    # Upload to GCS with subfolder structure
-    gcs_url = upload_image_from_pil(
-        final_img,
+    # Upload to GCS with subfolder structure (using bytes directly)
+    gcs_url = upload_image_to_gcs(
+        image_bytes=jpeg_bytes.tobytes(),
         image_name=image_filename,
-        subfolder=f"infographics/{type_name}",
-        format="JPEG"
+        subfolder=f"infographics/{type_name}"
     )
     
     if gcs_url:

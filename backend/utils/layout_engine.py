@@ -88,8 +88,21 @@ class LayoutEngine:
             heading_size
         )
         
-        # Position for bullets - increased spacing to prevent overlapping
+        # Position for bullets
         bullets_y = content_y + heading_height + self.HEADING_MARGIN + 50
+
+        # Compute remaining space for bullets and choose a font size that actually fills it.
+        # Previously this path hard-coded font_size=22, which produced tiny text and lots of unused space.
+        remaining_height = max(0, (y2 - self.DEFAULT_PADDING) - bullets_y)
+        bullet_font_size = self._fit_bullets_font_size(
+            bullets=bullets,
+            max_width=content_width,
+            max_height=remaining_height,
+            font_name='montserrat_regular',
+            min_size=18,
+            max_size=max(24, int(zone_height * 0.05))  # scale with image; typical 40-70px on 2000px canvas
+        )
+        bullet_line_spacing = max(10, int(bullet_font_size * 0.55))
         
         # Render bullets with optional icons
         if add_icons and icon_names:
@@ -108,12 +121,69 @@ class LayoutEngine:
                 (content_x, bullets_y),
                 content_width,
                 color=text_color,
-                font_size=22,
+                font_size=bullet_font_size,
                 bullet_style='•',
+                line_spacing=bullet_line_spacing,
                 shadow=True
             )
         
         return image
+
+    def _fit_bullets_font_size(
+        self,
+        bullets: List[str],
+        max_width: int,
+        max_height: int,
+        font_name: str,
+        min_size: int = 18,
+        max_size: int = 64
+    ) -> int:
+        """
+        Pick the largest font size that allows the full bullet list to fit inside (max_width, max_height).
+        Uses the same wrapping + font metrics as the renderer to avoid mismatch.
+        """
+        if not bullets or max_width <= 0 or max_height <= 0:
+            return max(min_size, min(max_size, 22))
+
+        # Clamp search space
+        lo = max(8, min_size)
+        hi = max(lo, max_size)
+
+        def fits(size: int) -> bool:
+            font = self.typography._get_font(font_name, size)
+            # Account for bullet prefix width.
+            bullet_prefix = '• '
+            prefix_bbox = font.getbbox(bullet_prefix)
+            prefix_width = (prefix_bbox[2] - prefix_bbox[0]) + 10
+            text_max_width = max(20, max_width - prefix_width)
+
+            # Line height from font metrics (use bbox height; add a small baseline buffer).
+            sample_bbox = font.getbbox("Ag")
+            line_h = max(1, (sample_bbox[3] - sample_bbox[1])) + 5
+
+            per_bullet_gap = max(6, int(size * 0.35))
+            total_h = 0
+
+            for bullet_text in bullets:
+                lines = self.typography._wrap_text(str(bullet_text), font, text_max_width)
+                total_h += len(lines) * line_h
+                total_h += per_bullet_gap
+                if total_h > max_height:
+                    return False
+
+            return total_h <= max_height
+
+        # Binary search for maximum fitting size.
+        best = lo
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if fits(mid):
+                best = mid
+                lo = mid + 1
+            else:
+                hi = mid - 1
+
+        return best
     
     def arrange_stat_cards(
         self,

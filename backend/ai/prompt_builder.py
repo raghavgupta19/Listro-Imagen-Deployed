@@ -237,25 +237,26 @@ def build_prompt(
 
     inspirational_text = format_list(inspirational_tags)
     
-    # Handle positioning mapping for Gemini
-    pos_mapping = {
+    # The 'position' argument specifies where the TEXT OVERLAY should go.
+    # Therefore, the 'empty_pos' is the same as 'position', and 'target_pos' (where product goes) is the opposite.
+    
+    empty_mapping = {
         "left": "LEFT side of the frame",
         "right": "RIGHT side of the frame",
         "center": "CENTRAL area of the frame",
         "top": "TOP area of the frame",
         "bottom": "BOTTOM area of the frame"
     }
-    target_pos = pos_mapping.get(position.lower(), "RIGHT side of the frame")
+    empty_pos = empty_mapping.get(position.lower(), "LEFT side of the frame")
     
-    # Opposite area for empty space
-    empty_mapping = {
+    target_mapping = {
         "left": "RIGHT side",
         "right": "LEFT side",
         "center": "surrounding edges (Top or Bottom)",
         "top": "BOTTOM area",
         "bottom": "TOP area"
     }
-    empty_pos = empty_mapping.get(position.lower(), "LEFT side")
+    target_pos = target_mapping.get(position.lower(), "RIGHT side")
     
     # Handle solid color background option
     lighting_instruction = background_effect

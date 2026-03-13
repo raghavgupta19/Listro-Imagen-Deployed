@@ -217,16 +217,18 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
 
         pz = {'x': rx, 'y': ry, 'width': rw, 'height': rh, 'position': pz_pos}
         avg_brightness = _brightness(tz['x'], tz['y'], tz['width'], tz['height'])
-        is_dark = avg_brightness < 128
+        # Lower threshold (110 instead of 128) to favor white text on medium backgrounds
+        is_dark = avg_brightness < 110 
 
         logger.info(f"✅ STRICT LAYOUT → product={pz_pos}, text={'left' if pz_pos=='right' else 'right' if pz_pos=='left' else 'top' if pz_pos=='bottom' else 'bottom'}")
         logger.info(f"   Text zone : x={tz['x']} y={tz['y']} w={tz['width']} h={tz['height']}")
         logger.info(f"   Product zone: x={pz['x']} y={pz['y']} w={pz['width']} h={pz['height']}")
+        logger.info(f"   Brightness: {avg_brightness:.1f} → {'DARK (White Text)' if is_dark else 'LIGHT (Dark Text)'}")
 
         return {
             'product_zone':      pz,
             'text_zone':         tz,
-            'text_color':        'rgb(255,255,255)' if is_dark else 'rgb(26,26,26)',
+            'text_color':        'rgb(255,255,255)' if is_dark else 'rgb(20,20,20)',
             'background_brightness': avg_brightness,
             'is_dark_background': is_dark,
             'layout_orientation': orientation,
@@ -414,11 +416,11 @@ def generate_infographic(
     product_image_path: str = None
 ) -> str:
     """
-    Main orchestration: 40% product image + 60% text overlay on AI-generated background.
+    Main orchestration: uses AI-verified position for text overlay on generated background.
     
     Args:
         image_path: Path to AI-generated background image
-        product_data: Dictionary with headline, bullets, theme, etc.
+        product_data: Dictionary with headline, bullets, theme, position, etc.
         output_html: Path to save intermediate HTML
         output_png: Path to save final PNG
         viewport: Viewport size for rendering
@@ -428,53 +430,20 @@ def generate_infographic(
         Path to generated PNG file
     """
     logger.info("="*70)
-    logger.info("🚀 40% PRODUCT IMAGE + 60% TEXT OVERLAY GENERATION")
+    logger.info(f"🚀 HTML OVERLAY GENERATION (AI Position: {product_data.get('position', 'right').upper()})")
     logger.info("="*70)
     
-    # Step 1: Analyze layout - detects product in IMAGE coordinates (e.g. 1024x1024)
-    layout = analyze_image_layout(image_path, product_image_path)
-    
-    # Step 2: CRITICAL - Scale coordinates from image space to canvas space (2000x2000)
-    # The HTML canvas is ALWAYS 2000x2000 CSS pixels. Gemini outputs 1024x1024.
-    # Without scaling: text at CSS x=734 maps to image x=376, but product goes to image x=694
-    # With scaling: coordinates are correctly mapped to the rendered canvas
-    if layout and 'text_zone' in layout:
-        img_data = cv2.imread(image_path)
-        if img_data is not None:
-            img_h, img_w = img_data.shape[:2]
-            canvas_w, canvas_h = 2000, 2000  # Must match CSS canvas dimensions
-            scale_x = canvas_w / img_w
-            scale_y = canvas_h / img_h
-            
-            # Scale text zone
-            tz = layout['text_zone']
-            orig_x, orig_y, orig_w, orig_h = tz['x'], tz['y'], tz['width'], tz['height']
-            tz['x'] = int(tz['x'] * scale_x)
-            tz['y'] = int(tz['y'] * scale_y)
-            tz['width'] = int(tz['width'] * scale_x)
-            tz['height'] = int(tz['height'] * scale_y)
-            
-            # Scale product zone too (for debug/reference)
-            if 'product_zone' in layout:
-                pz = layout['product_zone']
-                pz['x'] = int(pz['x'] * scale_x)
-                pz['y'] = int(pz['y'] * scale_y)
-                pz['width'] = int(pz['width'] * scale_x)
-                pz['height'] = int(pz['height'] * scale_y)
-            
-            logger.info(f"📐 Coordinate scaling: image {img_w}x{img_h} → canvas {canvas_w}x{canvas_h} (scale {scale_x:.2f}x{scale_y:.2f})")
-            logger.info(f"   Text zone: ({orig_x},{orig_y}) {orig_w}x{orig_h} → ({tz['x']},{tz['y']}) {tz['width']}x{tz['height']} CSS px")
-    
-    product_data.update(layout)  # Flatten layout into product_data (text_color, etc.)
-    product_data['layout'] = layout # Keep as nested for backward compatibility
     product_data['background_image_path'] = image_path
     product_data['product_image_path'] = product_image_path or image_path
     
-    # Step 3: Generate HTML with correctly-scaled layout
-    # Template selection is handled inside generate_html based on product_data
+    # The template relies on product_data['position'] directly via CSS classes
+    # e.g., `<body class=\"layout-{{ position }}\">`
+    logger.info(f"📐 Using CSS Flexbox/Grid for layout instead of OpenCV math.")
+    
+    # Step 1: Generate HTML
     generate_html(None, output_html, product_data)
     
-    # Step 4: Render to PNG (viewport must match canvas size = 2000x2000)
+    # Step 2: Render to PNG
     asyncio.run(render_html_to_png(output_html, output_png, viewport))
     
     logger.info("="*70)
