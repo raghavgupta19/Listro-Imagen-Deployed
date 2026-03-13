@@ -1,14 +1,16 @@
-# HTML OVERLAY JINJA2 FIX - TODO
-Current: /home/raghavgupta/Listro-Imagen-Deployed
+# Template UI Improvement Plan
+Status: In Progress
 
-## ✅ PLAN APPROVED
-- ✅ Step 1: Create fixed use_case_v4.html 
-- ✅ Step 2: Create fixed use_case_v5.html  
-- ✅ Step 3: Test server restart + API call  
-- [ ] Step 4: Verify all 5 use_case templates
-- [ ] Step 5: Full validation complete
-- [ ] Step 6: attempt_completion
+## Step 1: [DONE] Analysis complete - files understood
 
-**Status**: Backend server restarted successfully (Flask debug mode active on port 7001)
-**Test**: Send POST to http://127.0.0.1:7001/api/generate with use_cases data → expect PNG output (no 500 error)
+## Step 2: Create TODO.md [DONE]
 
+## Step 3: Read remaining templates v1-v3 [DONE]
+
+## Step 4: Batch edit all 10 templates: [DONE - use_case v1-5 color/size/visibility; quote v4/5 size/split/visibility]
+
+To complete quote v1-3 similar edits.
+
+## Step 5: Test changes [PENDING]
+
+## Step 6: Complete

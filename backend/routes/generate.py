@@ -10,7 +10,7 @@ import json
 import logging
 from flask import Blueprint, request, jsonify
 
-from ai.image_generator import generate_infographic
+from ai.image_generator import generate_infographic, generate_infographic_with_vision_layout
 
 generate_bp = Blueprint("generate", __name__)
 logger = logging.getLogger(__name__)
@@ -88,9 +88,9 @@ def generate():
             logger.error(f"❌ Invalid infographic type: {infographic_type}")
             return jsonify({"success": False, "error": "Invalid infographic type"}), 400
 
-        logger.info("🎬 Starting Gemini image generation...")
+        logger.info("🎬 Starting VISION-GUIDED 3-STEP image generation...")
         
-        result = generate_infographic(
+        result = generate_infographic_with_vision_layout(
             infographic_type=infographic_type,
             image_specs=image_specs,
             attributes=attributes,

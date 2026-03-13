@@ -16,7 +16,7 @@ from datetime import datetime
 
 from ai.model_client import get_gemini_client
 from ai.prompt_builder import build_prompt
-from ai.vision_layout_analyzer import get_ai_layout_hint
+from ai.vision_layout_analyzer import get_ai_layout_hint, get_comprehensive_layout_suggestion
 from utils.gcs_manager import upload_image_to_gcs
 from utils.bigquery_logger import insert_imagen_data
 
@@ -563,3 +563,306 @@ NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RU
         "image": b64,
         "gcs_url": gcs_url
     }
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 3-STEP VISION-GUIDED PIPELINE (Senior Dev Pattern: New function, no breaking changes)
+# ═════════════════════════════════════════════════════════════════════════════
+def generate_infographic_with_vision_layout(
+    infographic_type: int,
+    image_specs: dict,
+    attributes: dict,
+    theme: str = "",
+    background_effect: str = "",
+    action: str = "",
+    font_type: str = "",
+    inspirational_tags: List[str] = None,
+    input_images: List[bytes] = None,
+    inspirational_images: List[bytes] = None,
+    overlay_text: str = "",
+    overlay_type: str = None,
+    overlay_data: dict = None,
+    prompt: str = ""
+) -> dict:
+    """
+    VISION-GUIDED 3-STEP PIPELINE (SENIOR DEV PATTERN)
+    
+    Step 1: Generate CLEAN background image (no text overlaid by model)
+    Step 2: Analyze with Gemini Vision to suggest optimal text position + color
+    Step 3: Render final image with text overlay using Vision suggestions
+    Step 4: Return ONLY final image (no intermediate images shown)
+    
+    This is a new function that doesn't modify existing code paths.
+    Use this for maximum UI quality and clarity.
+    
+    Args: Same as generate_infographic()
+    
+    Returns:
+        Same as generate_infographic(): {success, image, gcs_url}
+    """
+    logger.info("="*90)
+    logger.info("🚀===🚀 VISION-GUIDED 3-STEP PIPELINE 🚀===🚀")
+    logger.info("="*90)
+    logger.info("📋 This pipeline generates clean backgrounds and uses Vision AI for layout optimization")
+    logger.info("="*90)
+    
+    # Ensure list arguments are initialized
+    inspirational_tags = inspirational_tags or []
+    input_images = input_images or []
+    inspirational_images = inspirational_images or []
+    overlay_data = overlay_data or {}
+    
+    # Map infographic type to template
+    if not overlay_type:
+        type_map = {1: "use_cases", 2: "key_ingredients", 3: "relevance_stats", 4: "marketing_quotes", 5: "comparison"}
+        overlay_type = type_map.get(infographic_type, "use_cases")
+    
+    gemini = get_gemini_client()
+    
+    # ─────────────────────────────────────────────────────────────────────────────────
+    # STEP 1: Generate CLEAN image (NO text overlay instructions to the model)
+    # ─────────────────────────────────────────────────────────────────────────────────
+    logger.info("\n" + "─"*90)
+    logger.info("STEP 1️⃣ : GENERATING CLEAN BACKGROUND IMAGE (no text, product-focused)")
+    logger.info("─"*90)
+    
+    # Build base prompt WITHOUT any text overlay instructions
+    # The model should focus on clean product photography
+    if prompt and len(prompt) > 1000:
+        logger.info(f"📝 Using custom detailed prompt (length: {len(prompt)} chars)")
+        base_prompt = prompt
+    else:
+        logger.info(f"🔧 Building clean background prompt from parameters")
+        base_prompt = build_prompt(
+            infographic_type=infographic_type,
+            image_specs=image_specs,
+            attributes=attributes,
+            theme=theme,
+            background_effect=background_effect,
+            action=action,
+            font_type=font_type,
+            inspirational_tags=inspirational_tags,
+            position=None  # Don't specify position yet
+        )
+    
+    # Add explicit instruction to generate clean background without text
+    clean_bg_instruction = """
+
+════════════════════════════════════════════════════════════════════════════════════
+🎯 IMPORTANT: This is STEP 1 of a 3-step process.
+Your task is to generate a CLEAN PRODUCT IMAGE ONLY:
+- Generate the product with professional background/lighting
+- NO TEXT, NO LABELS, NO WRITING of any kind
+- Clean, minimal, professional product photography
+- Focus on making the image visually appealing and well-composed
+- The text overlay will be added AFTER this step by a separate system
+
+Generate a high-quality, clean product image suitable for overlay text.
+════════════════════════════════════════════════════════════════════════════════════
+"""
+    
+    full_prompt = base_prompt + clean_bg_instruction
+    
+    logger.info(f"💬 Final prompt length: {len(full_prompt)} characters")
+    
+    # Build content for Gemini
+    content = [full_prompt]
+    
+    # Add product images
+    for i, raw in enumerate(input_images[:2]):
+        logger.info(f"   🖼️  Added input image {i+1}: {len(raw)} bytes")
+        content.append({"mime_type": "image/jpeg", "data": raw})
+    
+    # Add inspirational images
+    for i, raw in enumerate(inspirational_images[:2]):
+        logger.info(f"   ✨ Added inspiration image {i+1}: {len(raw)} bytes")
+        content.append({"mime_type": "image/jpeg", "data": raw})
+    
+    logger.info(f"📤 Calling Gemini (STEP 1)...")
+    
+    generation_config = {"temperature": 0.7, "max_output_tokens": 8192, "top_p": 0.9}
+    response = gemini.generate_content(content, generation_config=generation_config)
+    
+    ai_image_bytes = None
+    for cand in response.candidates:
+        for part in cand.content.parts:
+            if hasattr(part, "inline_data") and part.inline_data.data:
+                ai_image_bytes = part.inline_data.data
+                break
+    
+    if not ai_image_bytes:
+        logger.error("❌ STEP 1 failed: No image returned by Gemini")
+        raise RuntimeError("No image returned by the model (STEP 1).")
+    
+    logger.info(f"✅ STEP 1 complete: Generated clean image ({len(ai_image_bytes)} bytes)")
+    
+    # Decode image
+    base_img = cv2.imdecode(np.frombuffer(ai_image_bytes, np.uint8), cv2.IMREAD_COLOR)
+    if base_img is None:
+        logger.error("❌ STEP 1: Failed to decode image")
+        raise RuntimeError("Failed to decode image from Gemini (STEP 1).")
+    logger.info(f"📐 Image dimensions: {base_img.shape[1]}x{base_img.shape[0]} pixels")
+    
+    # Remove mini floating images if any
+    base_img = remove_mini_product_images(base_img, corner_threshold=0.25)
+    
+    # ─────────────────────────────────────────────────────────────────────────────────
+    # STEP 2: Analyze with Vision to suggest layout + color
+    # ─────────────────────────────────────────────────────────────────────────────────
+    logger.info("\n" + "─"*90)
+    logger.info("STEP 2️⃣ : ANALYZING IMAGE FOR OPTIMAL TEXT LAYOUT & COLOR")
+    logger.info("─"*90)
+    logger.info("   Calling Gemini Vision to analyze the clean image...")
+    
+    layout_suggestion = get_comprehensive_layout_suggestion(ai_image_bytes)
+    
+    logger.info(f"✅ STEP 2 complete:")
+    logger.info(f"   📍 Suggested position: {layout_suggestion.get('position').upper()}")
+    logger.info(f"   🎨 Suggested text color: {layout_suggestion.get('text_color')}")
+    logger.info(f"   📊 Confidence: {layout_suggestion.get('confidence', 0.5):.1%}")
+    logger.info(f"   💭 Reasoning: {layout_suggestion.get('reasoning', 'N/A')}")
+    
+    # ─────────────────────────────────────────────────────────────────────────────────
+    # STEP 3: Apply HTML overlay with Vision-suggested layout
+    # ─────────────────────────────────────────────────────────────────────────────────
+    logger.info("\n" + "─"*90)
+    logger.info("STEP 3️⃣ : RENDERING FINAL IMAGE WITH TEXT OVERLAY")
+    logger.info("─"*90)
+    
+    # Prepare overlay data
+    html_data = convert_overlay_data_to_html_format(overlay_type, overlay_data)
+    
+    # Extract theme color
+    theme_color = attributes.get('theme_color', '#e98ea1')
+    font_color_val = attributes.get('font_color', '')
+    if font_color_val and isinstance(font_color_val, str) and font_color_val.startswith('#') and len(font_color_val) >= 4:
+        theme_color = font_color_val
+    
+    # Select template based on rotating counter (ensures different template each time)
+    counter_file = '/tmp/infographic_variation_counter.txt'
+    try:
+        with open(counter_file, 'r') as f:
+            prev = int(f.read().strip())
+    except (FileNotFoundError, ValueError):
+        prev = -1
+    variation_id = (prev + 1) % 5
+    with open(counter_file, 'w') as f:
+        f.write(str(variation_id))
+    logger.info(f"🔄 Template rotation counter: prev={prev} → new={variation_id}")
+    
+    if overlay_type in ['marketing_quotes', 'marketing_quote']:
+        templates = ['quote_v1.html', 'quote_v2.html', 'quote_v3.html', 'quote_v4.html', 'quote_v5.html']
+        positions_list = ['right', 'right', 'bottom', 'left', 'bottom']
+    elif overlay_type in ['use_cases', 'use_case']:
+        templates = ['use_case_v1.html', 'use_case_v2.html', 'use_case_v3.html', 'use_case_v4.html', 'use_case_v5.html']
+        positions_list = ['right', 'left', 'bottom', 'top', 'right']
+    else:
+        templates = ['use_case_v1.html']  # Fallback
+        positions_list = ['right']
+    
+    selected_template = templates[variation_id]
+    fallback_position = positions_list[variation_id]
+    
+    # Use Vision suggestion if confident, otherwise use fallback
+    final_position = layout_suggestion.get('position', fallback_position)
+    
+    # Use Vision text color if suggested, otherwise use default white
+    final_text_color = layout_suggestion.get('text_color', '#ffffff')
+    
+    html_data['template_name'] = selected_template
+    html_data['position'] = final_position
+    html_data['text_color'] = final_text_color
+    html_data['theme_color'] = theme_color
+    
+    logger.info(f"   🎭 Template: {selected_template}")
+    logger.info(f"   📍 Position: {final_position.upper()}")
+    logger.info(f"   🎨 Text color: {final_text_color}")
+    logger.info(f"   🎯 Theme color: {theme_color}")
+    
+    # Load product image if available
+    product_img = None
+    if input_images and len(input_images) > 0:
+        try:
+            product_img = cv2.imdecode(np.frombuffer(input_images[0], np.uint8), cv2.IMREAD_COLOR)
+            if product_img is not None:
+                logger.info(f"   📦 Loaded product reference image: {product_img.shape[1]}x{product_img.shape[0]}")
+        except Exception as e:
+            logger.warning(f"   ⚠️  Could not load product image: {e}")
+    
+    # Apply overlay
+    logger.info(f"   🎨 Applying HTML overlay...")
+    final_img = apply_html_overlay(
+        base_image=base_img,
+        product_image=product_img,
+        overlay_data=html_data,
+        theme_color=theme_color,
+        font_family=f"'{font_type or 'Montserrat'}', sans-serif"
+    )
+    
+    if final_img is None:
+        logger.error("❌ STEP 3 failed: HTML overlay rendering failed")
+        raise RuntimeError("HTML overlay rendering failed (STEP 3).")
+    
+    logger.info(f"✅ STEP 3 complete: Overlay applied successfully")
+    
+    # ─────────────────────────────────────────────────────────────────────────────────
+    # STEP 4: Encode and return FINAL image only
+    # ─────────────────────────────────────────────────────────────────────────────────
+    logger.info("\n" + "─"*90)
+    logger.info("STEP 4️⃣ : ENCODING FINAL IMAGE & RETURNING")
+    logger.info("─"*90)
+    
+    logger.info(f"📐 Final image dimensions: {final_img.shape[1]}x{final_img.shape[0]} pixels")
+    logger.info(f"🔄 Encoding to ultra-high quality JPEG...")
+    
+    success, jpeg_bytes = cv2.imencode('.jpg', final_img, [cv2.IMWRITE_JPEG_QUALITY, 100])
+    if not success:
+        logger.error("❌ Failed to encode final image to JPEG")
+        raise RuntimeError("Image encoding failed.")
+    
+    b64 = base64.b64encode(jpeg_bytes.tobytes()).decode("utf-8")
+    output_size = len(b64) * 3 / 4
+    logger.info(f"✅ Encoded: ~{int(output_size/1024)} KB (quality=100)")
+    
+    # GCS upload
+    type_names = {1: "use_cases", 2: "ingredients", 3: "statistics", 4: "quote", 5: "comparison"}
+    type_name = type_names.get(infographic_type, "unknown")
+    product = attributes.get("product", "product").replace(" ", "_")[:30]
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    image_filename = f"infographic_{type_name}_{product}_{timestamp}.jpg"
+    
+    gcs_url = upload_image_to_gcs(
+        image_bytes=jpeg_bytes.tobytes(),
+        image_name=image_filename,
+        subfolder=f"infographics/{type_name}"
+    )
+    
+    if gcs_url:
+        logger.info(f"☁️  Uploaded to GCS: {gcs_url}")
+    
+    # BigQuery logging
+    insert_imagen_data(
+        email=attributes.get("email", "unknown@example.com"),
+        seller_name=attributes.get("seller", ""),
+        sku=attributes.get("asin", ""),
+        gcs_link=gcs_url if gcs_url else "Failed to upload",
+        status="Unapproved",
+        timestamp=datetime.utcnow()
+    )
+    
+    logger.info("="*90)
+    logger.info("✅ VISION-GUIDED PIPELINE COMPLETE - RETURNING FINAL IMAGE ONLY")
+    logger.info("="*90)
+    
+    return {
+        "success": True,
+        "image": b64,
+        "gcs_url": gcs_url,
+        "pipeline": "vision_guided_3step",
+        "layout_suggestion": {
+            "position": layout_suggestion.get('position'),
+            "text_color": layout_suggestion.get('text_color'),
+            "template": selected_template
+        }
+    }
+

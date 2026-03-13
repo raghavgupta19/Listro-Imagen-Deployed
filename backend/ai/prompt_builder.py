@@ -232,6 +232,10 @@ def build_prompt(
     Builds the generation prompt for Gemini.
     """
 
+    # Handle None position value
+    if position is None:
+        position = "right"
+
     spec_text = ", ".join([f"{k}: {v}" for k, v in image_specs.items() if v])
     attr_text = ", ".join([f"{k}: {v}" for k, v in attributes.items() if v])
 

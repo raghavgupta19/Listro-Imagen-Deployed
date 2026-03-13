@@ -70,7 +70,13 @@ def apply_html_overlay(
         suggested_position = overlay_data.get('position', 'right')
         overlay_type_raw = overlay_data.get('overlay_type', '')
         
-        logger.info(f"🎭 Using template: {selected_template} (AI Position: {suggested_position})")
+        logger.info("\n" + "="*80)
+        logger.info("🎭 TEMPLATE SELECTION & RENDERING")
+        logger.info("="*80)
+        logger.info(f"   📋 Template: {selected_template}")
+        logger.info(f"   📍 Text Position: {suggested_position.upper()}")
+        logger.info(f"   📊 Overlay Type: {overlay_type_raw}")
+        logger.info("="*80 + "\n")
 
         # NOTE: We do NOT overlay the product image anymore because Gemini generates
         # the background WITH the product already naturally positioned in it.
@@ -82,19 +88,66 @@ def apply_html_overlay(
         product_theme_color = extracted_colors[0] if extracted_colors else theme_color
         logger.info(f"🎨 Product-matched theme color: {product_theme_color} (extracted from image)")
 
+        # Determine text color based on background brightness and layout position
+        # (This helps ensure text is readable over bright/dark product windows)
+        def _pick_text_color(img_arr, position):
+            gray = cv2.cvtColor(img_arr, cv2.COLOR_BGR2GRAY)
+            h, w = gray.shape[:2]
+            # Choose area where text lives based on suggested position
+            if position == 'right':
+                crop = gray[:, : int(w * 0.42)]
+            elif position == 'left':
+                crop = gray[:, int(w * 0.58) :]
+            elif position == 'bottom':
+                crop = gray[: int(h * 0.42), :]
+            elif position == 'top':
+                crop = gray[int(h * 0.58) :, :]
+            else:
+                crop = gray
+            mean = float(np.mean(crop)) if crop.size else 128.0
+            chosen_color = '#ffffff' if mean < 130 else '#1a1a1a'
+            logger.info(f"   💡 Text zone brightness: {mean:.1f} → Text color: {chosen_color} (threshold=130)")
+            return chosen_color
+
+        product_text_color = overlay_data.get('text_color')
+        if not product_text_color:
+            product_text_color = _pick_text_color(base_image_arr, suggested_position)
+        else:
+            logger.info(f"   🎨 Using Vision-suggested text color: {product_text_color}")
+
         # Prepare product data for HTML template
         product_data = {
             'headline': overlay_data.get('headline', overlay_data.get('title', '')),
             'bullets': [],
             'theme_color': product_theme_color,
+            'text_color': product_text_color,
             'font_family': font_family,
             'overlay_type': overlay_type_raw,
             'template_name': selected_template,
             'position': suggested_position
         }
-        
-        # ... (rest of bullet processing and API call)
-        
+
+        # Attempt to interpret the first bullet line as a heading when the input is a list or a string.
+        # This allows inputs like "FEATURES:-\nYour bullet 1\nYour bullet 2" to render with a big heading.
+        if not product_data['headline']:
+            raw_heading_candidate = None
+            if isinstance(overlay_data.get('bullets'), str):
+                lines = [l.strip() for l in overlay_data['bullets'].split('\n') if l.strip()]
+                if lines:
+                    raw_heading_candidate = lines[0]
+                    overlay_data['bullets'] = '\n'.join(lines[1:])
+            elif isinstance(overlay_data.get('bullets'), list) and overlay_data['bullets']:
+                first = overlay_data['bullets'][0]
+                raw_heading_candidate = first.get('text') if isinstance(first, dict) else str(first)
+                if raw_heading_candidate:
+                    overlay_data['bullets'] = overlay_data['bullets'][1:]
+
+            if raw_heading_candidate:
+                import re
+                if re.match(r'^(FEATURES\b|[A-Z0-9 ]{3,}[:\-–—]*$)', raw_heading_candidate.strip(), re.IGNORECASE):
+                    cleaned = re.sub(r'[:\-–—]+$', '', raw_heading_candidate).strip()
+                    product_data['headline'] = cleaned
+
         # Process bullets - convert from various formats
         bullets_raw = overlay_data.get('bullets', overlay_data.get('bullet_points', []))
         

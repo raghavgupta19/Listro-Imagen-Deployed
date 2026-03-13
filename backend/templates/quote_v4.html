@@ -17,6 +17,8 @@
             position: relative;
             background-image: url('{{ background_image_data }}');
             background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
         }
         .text-zone {
             display: flex;
@@ -38,7 +40,7 @@
             text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
         }
         .quote-text {
-            font-size: clamp(95px, 6vw, 175px);
+            font-size: clamp(105px, 6.2vw, 195px);
             color: {{ text_color | default('#ffffff') }};
             font-weight: 700;
             font-style: italic;
@@ -46,6 +48,19 @@
             text-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), 0 2px 10px rgba(0, 0, 0, 0.5);
             margin-top: -40px;
         }
+
+        /* Quote 1st line bold heading */
+        .quote-heading {
+            font-weight: 900;
+            font-size: clamp(115px, 7vw, 205px);
+            line-height: 1.05;
+        }
+        .quote-subtext {
+            font-weight: 500;
+            font-size: clamp(85px, 5.5vw, 155px);
+            line-height: 1.2;
+        }
+
         .footer-line {
             width: 150px;
             height: 6px;
@@ -54,13 +69,25 @@
             border-radius: 3px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
+
+        /* Top-right heading visibility fix */
+        .layout-top .quote-text {
+            z-index: 10;
+            position: relative;
+            text-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 4px 15px rgba(0,0,0,0.6);
+        }
     </style>
+
 </head>
 <body class="layout-{{ position|default('right') }}">
     <div class="canvas">
         <div class="text-zone">
             <div class="big-quote-mark">"</div>
-            <div class="quote-text">{{ headline }}</div>
+            {% set lines = headline.split('\\n') %}
+            <div class="quote-heading">{{ lines[0] | default(headline) }}</div>
+            {% for line in lines[1:] %}
+            <div class="quote-subtext">{{ line }}</div>
+            {% endfor %}
             <div class="footer-line"></div>
         </div>
     </div>
