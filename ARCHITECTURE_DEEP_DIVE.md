@@ -265,10 +265,10 @@ AI-generated Image
 overlay_type = "use_cases" / "key_ingredients" / "comparison" / etc.
   ↓
 Map to template:
-  • use_cases → backend/templates/use_case_v*.html
+  • use_cases → backend/templates/infographic_template.html (with font variants)
   • key_ingredients → backend/templates/infographic_template.html
   • relevance_stats → backend/templates/infographic_template.html
-  • marketing_quotes → backend/templates/marketing_quote_template.html
+  • marketing_quotes → backend/templates/marketing_quote_template.html (with font variants)
   • comparison → backend/templates/infographic_template.html
   ↓
 [Jinja2 loads selected template]

@@ -18,6 +18,9 @@ A clean, descriptive prompt for Gemini.
 """
 
 import textwrap
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Master rules (identical for all infographics)
 MASTER_VISUAL_STYLE = """
@@ -241,26 +244,8 @@ def build_prompt(
 
     inspirational_text = format_list(inspirational_tags)
     
-    # The 'position' argument specifies where the TEXT OVERLAY should go.
-    # Therefore, the 'empty_pos' is the same as 'position', and 'target_pos' (where product goes) is the opposite.
-    
-    empty_mapping = {
-        "left": "LEFT side of the frame",
-        "right": "RIGHT side of the frame",
-        "center": "CENTRAL area of the frame",
-        "top": "TOP area of the frame",
-        "bottom": "BOTTOM area of the frame"
-    }
-    empty_pos = empty_mapping.get(position.lower(), "LEFT side of the frame")
-    
-    target_mapping = {
-        "left": "RIGHT side",
-        "right": "LEFT side",
-        "center": "surrounding edges (Top or Bottom)",
-        "top": "BOTTOM area",
-        "bottom": "TOP area"
-    }
-    target_pos = target_mapping.get(position.lower(), "RIGHT side")
+    # REMOVED: Position-based constraints to prevent cropping
+    # Instead, emphasize natural placement with ample clean space
     
     # Handle solid color background option
     lighting_instruction = background_effect
@@ -369,11 +354,11 @@ def build_prompt(
 ✅ COMPLETE SCENE: Generate full background across entire image canvas
 
 📐 COMPOSITION FOR TEXT OVERLAY - CRITICAL:
-✅ Position product in the {target_pos} (leaving {empty_pos} empty for text)
-✅ Product should occupy approximately 50-60% of frame width/height
-✅ Leave clear, unobstructed space on opposite side for text overlay panel
-✅ Compose image with text placement in mind from the start
-✅ NO product elements should extend into the text zone ({empty_pos})
+✅ Position product NATURALLY with ample clean space around it (at least 25-30% margin on one side)
+✅ Leave PLENTY OF EMPTY SPACE on one side (left/right/top/bottom) for text overlay
+✅ Product should occupy approximately 50-60% of frame, centered or naturally placed
+✅ Ensure background provides maximum clarity for text overlay
+✅ NO product elements should extend into potential text zones
 
 ✅ PRODUCT: Crystal clear, razor-sharp focus, high detail, perfectly lit
 ✅ BACKGROUND: {get_solid_background_color(attributes)} - COMPLETELY UNIFORM, NO PATTERNS, NO TEXTURES
@@ -384,11 +369,11 @@ def build_prompt(
 ✅ NO ADDITIONAL ITEMS: Background is completely clean and empty
 ⚠️ The solid color background provides maximum clarity for text overlay
 ⚠️ Ensure background color complements product without competing for attention
-⚠️ Product positioned {position.upper()} to leave space for text
+⚠️ Product positioned naturally to leave space for text - NO CROPPING OR ZOOMING
 ⚠️ NO separate product images - product is naturally positioned in the scene
 ⚠️ NO props, ingredients, or decorative elements - completely clean background
 
-GENERATE: A professional studio product photograph with the product positioned in the {target_pos},
+GENERATE: A professional studio product photograph with the product naturally positioned,
 leaving clear empty space for text overlay, sharp product focus, and perfectly uniform solid color background filling the entire image."""
     else:
         background_instruction = f"""
@@ -396,11 +381,12 @@ leaving clear empty space for text overlay, sharp product focus, and perfectly u
 ✅ COMPLETE SCENE: Generate full background across entire image canvas
 
 📐 COMPOSITION FOR TEXT OVERLAY - CRITICAL:
-✅ Position product STRICTLY in the {target_pos}.
-✅ Product should occupy approximately 50% of the {target_pos}, NOT crossing the center line.
-✅ Leave clear, unobstructed, EMPTY space on the ENTIRE opposite side ({empty_pos}) for text overlay.
-✅ The {empty_pos} MUST be a clean, non-distracting safe-zone with minimal visual noise.
-✅ PRODUCT MUST NOT BE OVERLAP with the {empty_pos} zone.
+✅ Position product NATURALLY in the scene with ample clean space around it
+✅ Leave PLENTY OF EMPTY SPACE on one side (left/right/top/bottom) for text overlay
+✅ Product should occupy approximately 50% of the frame, NOT filling the entire space
+✅ Leave clear, unobstructed, EMPTY space on one side for text overlay
+✅ The text zone MUST be a clean, non-distracting safe-zone with minimal visual noise
+✅ PRODUCT MUST NOT OVERLAP with the text zone
 
 ✅ PRODUCT: Crystal clear, razor-sharp focus, high detail, perfectly lit - ONLY visible object
 ✅ BACKGROUND: Clean, minimal, professional - simple and non-distracting
@@ -409,13 +395,13 @@ leaving clear empty space for text overlay, sharp product focus, and perfectly u
 ✅ NO ADDITIONAL ITEMS: Background is completely clean and empty
 ⚠️ CRITICAL: Background should be SIMPLE and EMPTY - no props, no objects, no decorative elements
 ⚠️ Clean, minimal composition with product as the ONLY visible object
-⚠️ Product positioned {position.upper()} to leave space for text
+⚠️ Product positioned naturally to leave space for text
 ⚠️ Background enhances product without distracting from it
 ⚠️ NO separate product images - product is naturally positioned in the scene
 ⚠️ NO props, ingredients, or additional items - completely clean background
 
-GENERATE: A professional product photograph with ONLY the main product sharply focused and positioned STRICTLY in the {target_pos},
-leaving a 100% clear empty space in the {empty_pos} for text overlay, and a simple, minimal, clean background.
+GENERATE: A professional product photograph with ONLY the main product sharply focused and naturally positioned,
+leaving ample clean space on one side for text overlay, and a simple, minimal, clean background.
 """
 
     return textwrap.dedent(
@@ -440,7 +426,7 @@ leaving a 100% clear empty space in the {empty_pos} for text overlay, and a simp
         🚫🚫🚫 FINAL CRITICAL REMINDERS - ABSOLUTE COMPLIANCE REQUIRED 🚫🚫🚫
         
         1. ⚠️ CLEAN BACKGROUND: Generate a complete, clean background scene across entire image
-           - Product naturally positioned with ample clean space around it (2.5x product area)
+           - Product naturally positioned with ample clean space around it (25-30% margin on one side)
            - Background is ONE unified scene with NO separate zones or sections
            - Product is part of the environment, not a separate floating element
         
@@ -503,3 +489,8 @@ leaving a 100% clear empty space in the {empty_pos} for text overlay, and a simp
         NOW GENERATE THE CLEAN PRODUCT PHOTOGRAPH FOLLOWING ALL RULES ABOVE.
         """
     ).strip()
+    
+    logger.info(f"🎭 PROMPT BUILDER: Generated prompt for infographic type {infographic_type}, position: {position}")
+    logger.info(f"📝 Prompt length: {len(final_prompt)} characters")
+    
+    return final_prompt

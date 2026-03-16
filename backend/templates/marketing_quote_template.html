@@ -6,12 +6,16 @@
     <title>Marketing Quote - Text Overlay</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <style>
         :root {
             --theme-color: {{ theme_color }};
             --text-color: {{ layout.text_color if layout else 'rgb(255, 255, 255)' }};
             --font-family: {{ font_family }};
+            /* Quote variant styles */
+            --quote-variant: {{ quote_variant | default('default') }};
+            /* Font variants for variety */
+            --font-variant: {{ font_variant | default('montserrat') }};
         }
 
         * {
@@ -21,7 +25,8 @@
         }
 
         body {
-            font-family: var(--font-family);
+            font-family: 
+                {% if font_variant == 'playfair' %}'Playfair Display', serif{% elif font_variant == 'lora' %}'Lora', serif{% else %}var(--font-family){% endif %};
             overflow: hidden;
         }
 
@@ -70,7 +75,16 @@
             letter-spacing: -1px;
             line-height: 1;
             color: var(--text-color);
+            /* Variant-specific styling */
+            {% if quote_variant == 'bold_first' %}
+            /* First line bold, second normal */
+            {% elif quote_variant == 'all_caps' %}
             text-transform: uppercase;
+            {% elif quote_variant == 'mixed_color' %}
+            /* Will be handled in HTML with spans */
+            {% else %}
+            text-transform: uppercase;
+            {% endif %}
             word-wrap: break-word;
             max-width: 100%;
             {% if layout and not layout.is_dark_background %}
@@ -154,7 +168,26 @@
         <!-- Text overlay directly on AI-generated background (which already includes the product) -->
         <div class="text-overlay-zone">
             {% if headline %}
-            <div class="quote-headline">{{ headline }}</div>
+            <div class="quote-headline">
+                {% if quote_variant == 'bold_first' %}
+                {% set lines = headline.split('\n') %}
+                {% if lines | length > 1 %}
+                <span style="font-weight: 900;">{{ lines[0] }}</span><br>
+                <span style="font-weight: 600;">{{ lines[1:] | join('<br>') }}</span>
+                {% else %}
+                {{ headline }}
+                {% endif %}
+                {% elif quote_variant == 'mixed_color' %}
+                {% set words = headline.split() %}
+                {% if words | length > 1 %}
+                <span style="color: var(--theme-color);">{{ words[0] }}</span> {{ words[1:] | join(' ') }}
+                {% else %}
+                {{ headline }}
+                {% endif %}
+                {% else %}
+                {{ headline }}
+                {% endif %}
+            </div>
             <div class="accent-line"></div>
             {% endif %}
 

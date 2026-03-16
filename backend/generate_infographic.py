@@ -29,18 +29,38 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def extract_dominant_colors(image_path: str, n_colors: int = 5) -> List[str]:
+def extract_dominant_colors(image_path: str, n_colors: int = 5, safe_zone: Dict = None) -> List[str]:
     """
     Extract the most vibrant/saturated dominant colors from a product image.
     Uses K-means clustering, then ranks by saturation to find product accent colors.
+    Now considers safe zones for text placement and validates contrast.
     Skips near-white, near-black, and near-gray.
 
+    Args:
+        image_path: Path to the image
+        n_colors: Number of colors to extract
+        safe_zone: Optional dict with 'x', 'y', 'width', 'height' for text zone
+
     Returns:
-        List of hex color strings, most vibrant first.
+        List of hex color strings, most vibrant first, validated for contrast.
     """
     img = cv2.imread(image_path)
     if img is None:
+        logger.warning(f"Could not load image: {image_path}")
         return ['#e84393']
+
+    # If safe zone provided, sample colors from text zone only
+    if safe_zone:
+        x, y, w, h = safe_zone['x'], safe_zone['y'], safe_zone['width'], safe_zone['height']
+        # Ensure bounds are within image
+        x, y = max(0, x), max(0, y)
+        w = min(w, img.shape[1] - x)
+        h = min(h, img.shape[0] - y)
+        if w > 0 and h > 0:
+            img = img[y:y+h, x:x+w]
+            logger.info(f"🎨 Sampling colors from safe zone: {x},{y} {w}x{h}")
+        else:
+            logger.warning("Invalid safe zone dimensions, using full image")
 
     # Resize for speed
     img_small = cv2.resize(img, (120, 120))
@@ -53,7 +73,8 @@ def extract_dominant_colors(image_path: str, n_colors: int = 5) -> List[str]:
         _, labels, centers = cv2.kmeans(
             pixels, n, None, criteria, 10, cv2.KMEANS_RANDOM_CENTERS
         )
-    except Exception:
+    except Exception as e:
+        logger.warning(f"K-means failed: {e}, using fallback color")
         return ['#e84393']
 
     unique_labels, counts = np.unique(labels, return_counts=True)
@@ -67,9 +88,31 @@ def extract_dominant_colors(image_path: str, n_colors: int = 5) -> List[str]:
         brightness_penalty = 1.0 - abs(lightness - 0.45) * 1.6
         return saturation * max(0.0, brightness_penalty)
 
+    def calculate_contrast_ratio(color1, color2):
+        """Calculate WCAG contrast ratio between two hex colors"""
+        def hex_to_rgb(hex_color):
+            hex_color = hex_color.lstrip('#')
+            return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+        def relative_luminance(r, g, b):
+            def adjust(c):
+                c = c / 255.0
+                return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+            return 0.2126 * adjust(r) + 0.7152 * adjust(g) + 0.0722 * adjust(b)
+
+        r1, g1, b1 = hex_to_rgb(color1)
+        r2, g2, b2 = hex_to_rgb(color2)
+        lum1 = relative_luminance(r1, g1, b1)
+        lum2 = relative_luminance(r2, g2, b2)
+        brighter = max(lum1, lum2)
+        darker = min(lum1, lum2)
+        return (brighter + 0.05) / (darker + 0.05)
+
     scored = []
     for r, g, b in sorted_centers:
         r, g, b = int(r), int(g), int(b)
+        hex_color = f'#{r:02x}{g:02x}{b:02x}'
+
         # Skip near-white
         if r > 225 and g > 225 and b > 225:
             continue
@@ -80,22 +123,37 @@ def extract_dominant_colors(image_path: str, n_colors: int = 5) -> List[str]:
         sat = (max(r, g, b) - min(r, g, b)) / max(max(r, g, b), 1)
         if sat < 0.20:
             continue
-        v = vibrancy(r, g, b)
-        scored.append((v, f'#{r:02x}{g:02x}{b:02x}'))
+
+        # Check contrast against white and black
+        contrast_white = calculate_contrast_ratio(hex_color, '#ffffff')
+        contrast_black = calculate_contrast_ratio(hex_color, '#000000')
+
+        # Only accept colors with good contrast (WCAG AA standard: 4.5:1)
+        if contrast_white >= 4.5 or contrast_black >= 4.5:
+            v = vibrancy(r, g, b)
+            scored.append((v, hex_color))
+            logger.info(f"✅ Accepted color {hex_color} (contrast W:{contrast_white:.1f}, B:{contrast_black:.1f})")
+        else:
+            logger.info(f"❌ Rejected color {hex_color} (low contrast W:{contrast_white:.1f}, B:{contrast_black:.1f})")
 
     scored.sort(reverse=True)
 
     if scored:
-        return [c for _, c in scored]
+        result = [c for _, c in scored]
+        logger.info(f"🎨 Extracted {len(result)} valid colors: {result}")
+        return result
 
     # Fallback: most dominant color even if neutral
     r, g, b = sorted_centers[0]
-    return [f'#{int(r):02x}{int(g):02x}{int(b):02x}']
+    fallback = f'#{int(r):02x}{int(g):02x}{int(b):02x}'
+    logger.warning(f"⚠️ No vibrant colors found, using fallback: {fallback}")
+    return [fallback]
 
 
 def analyze_image_layout(background_image_path: str, product_image_path: str = None) -> Dict:
     """
     Detect where the product is and return STRICTLY non-overlapping layout zones.
+    Enhanced with overlap prevention and zone scoring for better text placement.
 
     Split rules (enforced hard boundaries):
       • Product in RIGHT half  → text fills LEFT  extreme (0 … ~46 % width)
@@ -106,7 +164,7 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
     A mandatory GAP separates the product bbox from the text zone on every side.
     Also returns `dominant_colors` extracted from the image.
     """
-    logger.info("🧠 Analyzing image layout — strict non-overlap split")
+    logger.info("🧠 Analyzing image layout — strict non-overlap split with enhanced safety")
 
     img = cv2.imread(background_image_path)
     if img is None:
@@ -139,13 +197,64 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
     best_color = dominant_colors[0] if dominant_colors else '#e84393'
     logger.info(f"   🎨 Dominant colors: {dominant_colors[:3]}  → using {best_color}")
 
-    # ── 3. Build strictly non-overlapping zones ─────────────────────────
-    def _brightness(zone_x, zone_y, zone_w, zone_h):
-        zw = min(zone_w, width  - zone_x)
-        zh = min(zone_h, height - zone_y)
-        if zw <= 0 or zh <= 0:
-            return 128.0
-        return float(np.mean(gray[zone_y:zone_y + zh, zone_x:zone_x + zw]))
+    # ── 3. Build strictly non-overlapping zones with overlap prevention ─────────────────────────
+    def score_zone(zone, image_gray):
+        """Score a zone based on size and visual emptiness/cleanliness"""
+        x, y, w, h = zone['x'], zone['y'], zone['width'], zone['height']
+        
+        # Size score (larger zones are better, up to a point)
+        area = w * h
+        max_area = width * height * 0.4  # 40% of image is ideal
+        size_score = min(area / max_area, 1.0)  # Cap at 1.0
+        
+        # Emptiness score (lower std dev = more uniform/empty)
+        if w > 0 and h > 0:
+            roi = image_gray[y:y+h, x:x+w]
+            if roi.size > 0:
+                std_dev = np.std(roi)
+                # Lower std dev is better (more uniform)
+                emptiness_score = max(0, 1.0 - (std_dev / 50.0))  # Normalize, lower std is better
+            else:
+                emptiness_score = 0
+        else:
+            emptiness_score = 0
+            
+        total_score = (size_score * 0.6) + (emptiness_score * 0.4)
+        logger.info(f"   Zone score: size={size_score:.2f}, empty={emptiness_score:.2f}, total={total_score:.2f}")
+        return total_score
+
+    def check_overlap(zone1, zone2):
+        """Check if two zones overlap"""
+        return not (zone1['x'] + zone1['width'] <= zone2['x'] or
+                   zone2['x'] + zone2['width'] <= zone1['x'] or
+                   zone1['y'] + zone1['height'] <= zone2['y'] or
+                   zone2['y'] + zone2['height'] <= zone1['y'])
+
+    def adjust_zone_for_no_overlap(text_zone, product_bbox):
+        """Adjust text zone to ensure no overlap with product"""
+        if not product_bbox:
+            return text_zone
+
+        px, py, pw, ph = product_bbox
+        tx, ty, tw, th = text_zone['x'], text_zone['y'], text_zone['width'], text_zone['height']
+
+        # Check for overlap and adjust
+        if check_overlap(text_zone, {'x': px, 'y': py, 'width': pw, 'height': ph}):
+            logger.warning("⚠️ Text zone overlaps product, adjusting...")
+
+            # Try to move text zone away from product
+            if tx < px:  # text on left, product on right
+                new_tx = max(MARGIN, px - GAP - tw)
+                if new_tx + tw <= px - GAP:
+                    text_zone['x'] = new_tx
+                    logger.info(f"   Adjusted text zone x to {new_tx}")
+            elif tx > px:  # text on right, product on left
+                new_tx = min(width - MARGIN - tw, px + pw + GAP)
+                if new_tx >= px + pw + GAP:
+                    text_zone['x'] = new_tx
+                    logger.info(f"   Adjusted text zone x to {new_tx}")
+
+        return text_zone
 
     if raw_bbox:
         rx, ry, rw, rh = raw_bbox
@@ -161,10 +270,11 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
             split_y = int(height * 0.35)  # text gets top 35%
             tz = {'x': MARGIN, 'y': MARGIN,
                   'width': width - MARGIN * 2, 'height': split_y - MARGIN}
+            tz = adjust_zone_for_no_overlap(tz, raw_bbox)
             pz = {'x': 0, 'y': split_y + GAP, 'width': width, 'height': height - split_y - GAP, 'position': 'bottom'}
             avg_brightness = _brightness(tz['x'], tz['y'], tz['width'], tz['height'])
             is_dark = avg_brightness < 128
-            
+
             return {
                 'product_zone':      pz,
                 'text_zone':         tz,
@@ -187,6 +297,7 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
                 split_x  = max(split_x,  MARGIN * 2)   # floor: just enough space for margins
                 tz = {'x': MARGIN, 'y': MARGIN,
                       'width': split_x - MARGIN, 'height': height - MARGIN * 2}
+                tz = adjust_zone_for_no_overlap(tz, raw_bbox)
                 pz_pos = 'right'
             else:
                 # Product on LEFT → text on RIGHT extreme
@@ -194,6 +305,7 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
                 split_x  = min(split_x, width - MARGIN * 2)   # cap: leave room for margins
                 tz = {'x': split_x, 'y': MARGIN,
                       'width': width - split_x - MARGIN, 'height': height - MARGIN * 2}
+                tz = adjust_zone_for_no_overlap(tz, raw_bbox)
                 pz_pos = 'left'
             orientation = 'horizontal'
         else:
@@ -204,6 +316,7 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
                 split_y  = max(split_y,  MARGIN * 2)   # floor: just enough space for margins
                 tz = {'x': MARGIN, 'y': MARGIN,
                       'width': width - MARGIN * 2, 'height': split_y - MARGIN}
+                tz = adjust_zone_for_no_overlap(tz, raw_bbox)
                 pz_pos = 'bottom'
             else:
                 # Product on TOP → text on BOTTOM extreme
@@ -212,18 +325,23 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
                 tz = {'x': MARGIN, 'y': split_y,
                       'width': width - MARGIN * 2,
                       'height': height - split_y - MARGIN}
+                tz = adjust_zone_for_no_overlap(tz, raw_bbox)
                 pz_pos = 'top'
             orientation = 'vertical'
 
         pz = {'x': rx, 'y': ry, 'width': rw, 'height': rh, 'position': pz_pos}
         avg_brightness = _brightness(tz['x'], tz['y'], tz['width'], tz['height'])
         # Lower threshold (110 instead of 128) to favor white text on medium backgrounds
-        is_dark = avg_brightness < 110 
+        is_dark = avg_brightness < 110
+
+        # Score the text zone
+        zone_score = score_zone(tz, gray)
 
         logger.info(f"✅ STRICT LAYOUT → product={pz_pos}, text={'left' if pz_pos=='right' else 'right' if pz_pos=='left' else 'top' if pz_pos=='bottom' else 'bottom'}")
         logger.info(f"   Text zone : x={tz['x']} y={tz['y']} w={tz['width']} h={tz['height']}")
         logger.info(f"   Product zone: x={pz['x']} y={pz['y']} w={pz['width']} h={pz['height']}")
         logger.info(f"   Brightness: {avg_brightness:.1f} → {'DARK (White Text)' if is_dark else 'LIGHT (Dark Text)'}")
+        logger.info(f"   Zone score: {zone_score:.2f}")
 
         return {
             'product_zone':      pz,
@@ -234,10 +352,8 @@ def analyze_image_layout(background_image_path: str, product_image_path: str = N
             'layout_orientation': orientation,
             'dominant_colors':   dominant_colors,
             'best_color':        best_color,
+            'zone_score':        zone_score,
         }
-
-    # ── 4. Fallback: product not detected → left text, right product ────
-    logger.warning("⚠️  Product not clearly detected — defaulting to left-text layout")
     # Use 40% width for text panel + explicit gap so the panel never touches the product
     split_x      = int(width * 0.40)
     GAP_fallback = int(width * 0.08)  # 8 % explicit gap between panel and product zone

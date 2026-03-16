@@ -39,24 +39,26 @@ The system uses an **Intelligent Layout & Styling** approach rather than fixed o
 
 ## 🏗️ Template Inventory
 
-The system now features **12 physical HTML templates** that power diverse layouts and visual styles. For "Marketing Quotes" and "Use Cases," the system automatically rotates through 5 unique variations to ensure every generation looks fresh.
+The system now features **2 consolidated HTML templates** with dynamic font and styling variations. For "Marketing Quotes" and "Use Cases," the system automatically rotates through 5 unique variations using font variants and positioning to ensure every generation looks fresh.
 
 ### 🔄 Dynamic Rotation Variations
 
 | Variation | Marketing Quotes Template | Use Cases Template | Primary Logic |
 | :--- | :--- | :--- | :--- |
-| **V1** | `quote_v1.html` | `use_case_v1.html` | Center/Bottom split, Oswald/Open Sans font. |
-| **V2** | `quote_v2.html` | `use_case_v2.html` | Side-floating cards, modern typography. |
-| **V3** | `quote_v3.html` | `use_case_v3.html` | Serif editorial style, Oranienbaum/Vollkorn. |
-| **V4** | `quote_v4.html` | `use_case_v4.html` | Numbered steps & clean accent bars. |
-| **V5** | `quote_v5.html` | `use_case_v5.html` | Dynamic split panels & diamond pointers. |
+| **V1** | `marketing_quote_template.html` (Montserrat) | `infographic_template.html` (Montserrat) | Modern sans-serif, right positioning |
+| **V2** | `marketing_quote_template.html` (Inter) | `infographic_template.html` (Poppins) | Clean typography, left positioning |
+| **V3** | `marketing_quote_template.html` (Playfair) | `infographic_template.html` (Montserrat) | Serif elegance, bottom positioning |
+| **V4** | `marketing_quote_template.html` (Lora) | `infographic_template.html` (Poppins) | Editorial style, left positioning |
+| **V5** | `marketing_quote_template.html` (Montserrat) | `infographic_template.html` (Montserrat) | Default fallback, right positioning |
 
-### 📋 Legacy Templates
-| Type | Physical Template Used | Focus |
-| :--- | :--- | :--- |
-| **Key Ingredients** | `infographic_template.html` | Highlighting specific product components with icons. |
-| **Statistics** | `infographic_template.html` | Impactful data points (e.g., "95% Satisfaction"). |
-| **Comparison** | `infographic_template.html` | Side-by-side style lists of why the product is better. |
+### 📋 Consolidated Templates
+| Type | Physical Template Used | Focus | Variations |
+| :--- | :--- | :--- | :--- |
+| **Marketing Quotes** | `marketing_quote_template.html` | Inspirational quotes with styling variants | Font families + quote variants (bold_first, all_caps, mixed_color) |
+| **Use Cases** | `infographic_template.html` | Feature lists with responsive bullet sizing | Font families (Montserrat/Poppins) + dynamic positioning |
+| **Key Ingredients** | `infographic_template.html` | Highlighting specific product components with icons | Responsive layout with theme-aware styling |
+| **Statistics** | `infographic_template.html` | Impactful data points (e.g., "95% Satisfaction") | Contrast-aware colors and positioning |
+| **Comparison** | `infographic_template.html` | Side-by-side style lists of why the product is better | Grid-based responsive layout |
 
 ---
 

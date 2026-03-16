@@ -188,29 +188,25 @@ def generate_infographic(
     suggested_position = "right" # Default fallback
     
     if overlay_type in ['marketing_quotes', 'marketing_quote']:
-        # V1: Bottom gradient quote
-        # V2: Left editorial quote
-        # V3: Top gradient quote
-        # V4: Right decorative quote
-        # V5: Left modern quote
-        templates = ['quote_v1.html', 'quote_v2.html', 'quote_v3.html', 'quote_v4.html', 'quote_v5.html']
+        # Use consolidated template with font variants for variety
+        selected_template = 'marketing_quote_template.html'
+        font_variants = ['montserrat', 'inter', 'playfair', 'lora', 'montserrat']
         positions = ['bottom', 'left', 'top', 'right', 'left']
-        selected_template = templates[variation_id]
+        selected_font_variant = font_variants[variation_id]
         suggested_position = positions[variation_id]
-        logger.info(f"🎭 Rotation: Quote Variation {variation_id+1} -> {selected_template} (Pos: {suggested_position})")
+        logger.info(f"🎭 Rotation: Quote Variation {variation_id+1} -> {selected_template} (Font: {selected_font_variant}, Pos: {suggested_position})")
     elif overlay_type in ['use_cases', 'use_case']:
-        # V1: Right floating text
-        # V2: Left accent-border list
-        # V3: Bottom gradient strip
-        # V4: Top bar with grid
-        # V5: Split-side (left+right flanking)
-        templates = ['use_case_v1.html', 'use_case_v2.html', 'use_case_v3.html', 'use_case_v4.html', 'use_case_v5.html']
+        # Use consolidated template with font variants for variety
+        selected_template = 'infographic_template.html'
+        font_variants = ['montserrat', 'poppins', 'montserrat', 'poppins', 'montserrat']
         positions = ['right', 'left', 'bottom', 'top', 'right']
-        selected_template = templates[variation_id]
+        selected_font_variant = font_variants[variation_id]
         suggested_position = positions[variation_id]
-        logger.info(f"📊 Rotation: Use Case Variation {variation_id+1} -> {selected_template} (Pos: {suggested_position})")
+        logger.info(f"📊 Rotation: Use Case Variation {variation_id+1} -> {selected_template} (Font: {selected_font_variant}, Pos: {suggested_position})")
     else:
         # For other types, use standard default positioning
+        selected_template = 'infographic_template.html'
+        selected_font_variant = 'montserrat'
         suggested_position = "right"
 
     # Build prompt - ALWAYS use prompt_builder for detailed rules enforcement
@@ -477,6 +473,7 @@ NOW GENERATE A CLEAN PRODUCT PHOTOGRAPH WITH EMPTY BACKGROUND FOLLOWING THESE RU
         
         # Add selected template and position to overlay data
         html_data['template_name'] = selected_template
+        html_data['font_variant'] = selected_font_variant
         
         # Verify layout with Gemini Vision, fallback to suggested_position
         vision_hint = get_ai_layout_hint(ai_image_bytes)
@@ -750,18 +747,22 @@ Generate a high-quality, clean product image suitable for overlay text.
         f.write(str(variation_id))
     logger.info(f"🔄 Template rotation counter: prev={prev} → new={variation_id}")
     
+    # Use consolidated templates with font variants for variety
     if overlay_type in ['marketing_quotes', 'marketing_quote']:
-        templates = ['quote_v1.html', 'quote_v2.html', 'quote_v3.html', 'quote_v4.html', 'quote_v5.html']
+        selected_template = 'marketing_quote_template.html'
+        font_variants = ['montserrat', 'inter', 'playfair', 'lora', 'montserrat']
         positions_list = ['right', 'right', 'bottom', 'left', 'bottom']
     elif overlay_type in ['use_cases', 'use_case']:
-        templates = ['use_case_v1.html', 'use_case_v2.html', 'use_case_v3.html', 'use_case_v4.html', 'use_case_v5.html']
+        selected_template = 'infographic_template.html'
+        font_variants = ['montserrat', 'poppins', 'montserrat', 'poppins', 'montserrat']
         positions_list = ['right', 'left', 'bottom', 'top', 'right']
     else:
-        templates = ['use_case_v1.html']  # Fallback
+        selected_template = 'infographic_template.html'
+        font_variants = ['montserrat']
         positions_list = ['right']
     
-    selected_template = templates[variation_id]
-    fallback_position = positions_list[variation_id]
+    selected_font_variant = font_variants[variation_id] if variation_id < len(font_variants) else font_variants[0]
+    fallback_position = positions_list[variation_id] if variation_id < len(positions_list) else positions_list[0]
     
     # Use Vision suggestion if confident, otherwise use fallback
     final_position = layout_suggestion.get('position', fallback_position)
@@ -773,6 +774,7 @@ Generate a high-quality, clean product image suitable for overlay text.
     html_data['position'] = final_position
     html_data['text_color'] = final_text_color
     html_data['theme_color'] = theme_color
+    html_data['font_variant'] = selected_font_variant
     
     logger.info(f"   🎭 Template: {selected_template}")
     logger.info(f"   📍 Position: {final_position.upper()}")

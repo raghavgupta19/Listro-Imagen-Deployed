@@ -70,12 +70,24 @@ def apply_html_overlay(
         suggested_position = overlay_data.get('position', 'right')
         overlay_type_raw = overlay_data.get('overlay_type', '')
         
+        # Add variant selection for quotes
+        quote_variant = 'default'
+        if 'marketing_quote' in overlay_type_raw.lower():
+            # Rotate through quote variants
+            import random
+            variants = ['bold_first', 'all_caps', 'mixed_color']
+            quote_variant = random.choice(variants)
+            logger.info(f"🎭 Quote variant selected: {quote_variant}")
+        
+        overlay_data['quote_variant'] = quote_variant
+        
         logger.info("\n" + "="*80)
         logger.info("🎭 TEMPLATE SELECTION & RENDERING")
         logger.info("="*80)
         logger.info(f"   📋 Template: {selected_template}")
         logger.info(f"   📍 Text Position: {suggested_position.upper()}")
         logger.info(f"   📊 Overlay Type: {overlay_type_raw}")
+        logger.info(f"   🎨 Quote Variant: {quote_variant}")
         logger.info("="*80 + "\n")
 
         # NOTE: We do NOT overlay the product image anymore because Gemini generates
@@ -84,9 +96,11 @@ def apply_html_overlay(
         logger.info(f"📸 Using AI-generated background with product already integrated")
 
         # Extract dominant colors from the product image and use as theme_color
-        extracted_colors = extract_dominant_colors(temp_bg_path)
+        # Now using safe zone for better color selection
+        safe_zone = overlay_data.get('layout', {}).get('text_zone')
+        extracted_colors = extract_dominant_colors(temp_bg_path, safe_zone=safe_zone)
         product_theme_color = extracted_colors[0] if extracted_colors else theme_color
-        logger.info(f"🎨 Product-matched theme color: {product_theme_color} (extracted from image)")
+        logger.info(f"🎨 Product-matched theme color: {product_theme_color} (extracted from {'safe zone' if safe_zone else 'full image'})")
 
         # Determine text color based on background brightness and layout position
         # (This helps ensure text is readable over bright/dark product windows)

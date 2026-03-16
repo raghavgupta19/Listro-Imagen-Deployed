@@ -6,7 +6,7 @@
     <title>Product Infographic</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
 
 /* ── CSS VARS (set by Jinja2 before render) ─────────────────────────── */
@@ -29,7 +29,7 @@
     --kicker-color: var(--theme);
     {% endif %}
 
-    --font: 'Montserrat', sans-serif;
+    --font: {% if font_variant == 'poppins' %}'Poppins', sans-serif{% else %}'Montserrat', sans-serif{% endif %};
 }
 
 /* ── RESET ───────────────────────────────────────────────────────────── */
@@ -148,7 +148,13 @@ body { font-family: var(--font); overflow: hidden; background: transparent; }
 .features {
     display: flex;
     flex-direction: column;
+    /* Responsive gap based on bullet count */
+    {% if bullets %}
+    {% set bullet_count = bullets | selectattr('text') | list | length %}
+    gap: {% if bullet_count <= 3 %}28px{% elif bullet_count <= 5 %}22px{% else %}18px{% endif %};
+    {% else %}
     gap: 18px;
+    {% endif %}
     position: relative;
     z-index: 2;
 }
@@ -234,7 +240,13 @@ body { font-family: var(--font); overflow: hidden; background: transparent; }
 /* ── PILL TEXT ───────────────────────────────────────────────────────── */
 .pill-text {
     flex: 1;
-    font-size: {% if layout and layout.layout_orientation == 'vertical' %}28px{% else %}34px{% endif %};
+    /* Responsive font sizing based on bullet count */
+    {% if bullets %}
+    {% set bullet_count = bullets | selectattr('text') | list | length %}
+    font-size: {% if bullet_count <= 3 %}42px{% elif bullet_count <= 5 %}36px{% else %}32px{% endif %};
+    {% else %}
+    font-size: 34px;
+    {% endif %}
     font-weight: 700;
     line-height: 1.3;
     color: var(--text-body);
