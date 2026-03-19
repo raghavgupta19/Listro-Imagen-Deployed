@@ -68,7 +68,7 @@ class GeminiVisionClient:
                 raise RuntimeError("Failed to configure Gemini API")
             
             logger.info("✅ Gemini Vision model initialized with service account credentials")
-            self.model = genai.GenerativeModel("gemini-1.5-flash")
+            self.model = genai.GenerativeModel("models/gemini-flash-latest")
 
         except Exception as e:
             logger.error(f"❌ Could not initialize Gemini Vision model: {e}")

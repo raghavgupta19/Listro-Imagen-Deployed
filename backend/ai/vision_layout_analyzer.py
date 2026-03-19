@@ -118,7 +118,16 @@ def get_comprehensive_layout_suggestion(image_bytes: bytes) -> Dict:
                 'background_description': 'unknown'
             }
         
-        logger.info(f"📋 Vision response: {response_text[:200]}...")
+        # CLEANUP: Remove markdown code blocks if present
+        if "```" in response_text:
+            logger.info("🧹 Stripping markdown code blocks from Vision response")
+            # Find the first { and the last }
+            start = response_text.find('{')
+            end = response_text.rfind('}')
+            if start != -1 and end != -1:
+                response_text = response_text[start:end+1]
+        
+        logger.info(f"📋 Cleaned Vision response: {response_text[:200]}...")
         
         # Try to parse JSON
         try:

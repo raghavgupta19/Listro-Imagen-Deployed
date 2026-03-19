@@ -47,17 +47,38 @@
 
         /* Text overlay directly on image - no product zone needed */
         .text-overlay-zone {
+            position: absolute;
             {% if layout and layout.text_zone %}
-            
+
             left: {{ layout.text_zone.x }}px;
             top: {{ layout.text_zone.y }}px;
             width: {{ layout.text_zone.width }}px;
             height: {{ layout.text_zone.height }}px;
+
             {% else %}
-            
+
+            {% if position == 'right' %}
+            right: 80px;
+            top: 80px;
+            width: 700px;
+            {% elif position == 'left' %}
+            left: 80px;
+            top: 80px;
+            width: 700px;
+            {% elif position == 'bottom' %}
+            left: 120px;
+            bottom: 80px;
+            width: 760px;
+            {% elif position == 'top' %}
+            left: 120px;
+            top: 80px;
+            width: 760px;
+            {% else %}
             left: 80px;
             top: 80px;
             right: 80px;
+            {% endif %}
+
             {% endif %}
             display: flex;
             flex-direction: column;

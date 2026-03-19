@@ -40,6 +40,10 @@ def apply_html_overlay(
     """
     logger.info("🎨 Using HTML/Playwright 40/60 layout approach")
     
+    # Ensure overlay_data is not None
+    if overlay_data is None:
+        overlay_data = {}
+    
     # Convert input image to file if needed
     # Handle numpy array or bytes input
     if isinstance(base_image, bytes):
@@ -97,7 +101,8 @@ def apply_html_overlay(
 
         # Extract dominant colors from the product image and use as theme_color
         # Now using safe zone for better color selection
-        safe_zone = overlay_data.get('layout', {}).get('text_zone')
+        layout_data = overlay_data.get('layout') if overlay_data else None
+        safe_zone = layout_data.get('text_zone') if layout_data else None
         extracted_colors = extract_dominant_colors(temp_bg_path, safe_zone=safe_zone)
         product_theme_color = extracted_colors[0] if extracted_colors else theme_color
         logger.info(f"🎨 Product-matched theme color: {product_theme_color} (extracted from {'safe zone' if safe_zone else 'full image'})")

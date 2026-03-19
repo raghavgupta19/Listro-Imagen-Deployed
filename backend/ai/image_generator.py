@@ -138,6 +138,92 @@ def remove_mini_product_images(img_cv: np.ndarray, corner_threshold=0.30) -> np.
 
 
 # ------------------------------
+# PRODUCT POSITION DETECTION FOR OPTIMAL TEXT PLACEMENT
+# ------------------------------
+def detect_product_position(img_cv: np.ndarray) -> str:
+    """
+    Analyze the image to detect where the main product is positioned.
+    Returns the best text placement position (left/right/top/bottom) to avoid overlap.
+
+    Args:
+        img_cv: OpenCV image array (BGR format)
+
+    Returns:
+        str: Best position for text ('left', 'right', 'top', 'bottom')
+    """
+    if img_cv is None or img_cv.size == 0:
+        return 'right'  # Default fallback
+
+    height, width = img_cv.shape[:2]
+    center_x, center_y = width // 2, height // 2
+
+    # Convert to grayscale for analysis
+    gray = cv2.cvtColor(img_cv, cv2.COLOR_BGR2GRAY)
+
+    # Apply Gaussian blur to reduce noise
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+
+    # Use Canny edge detection to find product edges
+    edges = cv2.Canny(blurred, 50, 150)
+
+    # Find contours of the product
+    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    if not contours:
+        return 'right'  # No clear product found, use default
+
+    # Find the largest contour (likely the main product)
+    main_contour = max(contours, key=cv2.contourArea)
+
+    # Get bounding box of the main product
+    x, y, w, h = cv2.boundingRect(main_contour)
+
+    # Calculate product center
+    product_center_x = x + w // 2
+    product_center_y = y + h // 2
+
+    # Determine which side has more space
+    # Calculate distances from product center to image edges
+    dist_to_left = product_center_x
+    dist_to_right = width - (product_center_x + w//2)
+    dist_to_top = product_center_y
+    dist_to_bottom = height - (product_center_y + h//2)
+
+    # Find the side with maximum space
+    distances = {
+        'left': dist_to_left,
+        'right': dist_to_right,
+        'top': dist_to_top,
+        'bottom': dist_to_bottom
+    }
+
+    best_position = max(distances, key=distances.get)
+
+    # Additional logic: prefer horizontal placement unless vertical has significantly more space
+    horizontal_space = max(dist_to_left, dist_to_right)
+    vertical_space = max(dist_to_top, dist_to_bottom)
+
+    # If horizontal space is at least 70% of vertical space, prefer horizontal
+    if horizontal_space >= vertical_space * 0.7:
+        if dist_to_left > dist_to_right:
+            best_position = 'left'
+        else:
+            best_position = 'right'
+    else:
+        # Vertical has significantly more space
+        if dist_to_top > dist_to_bottom:
+            best_position = 'top'
+        else:
+            best_position = 'bottom'
+
+    logger.info(f"📍 Product detected at ({product_center_x}, {product_center_y}) in {width}x{height} image")
+    logger.info(f"📐 Product bounding box: {w}x{h}px at ({x}, {y})")
+    logger.info(f"🎯 Best text position: {best_position.upper()} (spaces: L={dist_to_left}, R={dist_to_right}, T={dist_to_top}, B={dist_to_bottom})")
+
+    return best_position
+
+
+# ------------------------------
 # JPEG BYTE CONSTRAINTS
 # ------------------------------
 # PIL overlay functions removed - using Playwright-only for text overlays
@@ -171,17 +257,20 @@ def generate_infographic(
     gemini = get_gemini_client()
 
     # ── ROTATION & POSITIONING LOGIC ──
-    # Use a file-based counter to guarantee a DIFFERENT template each call
-    counter_file = '/tmp/infographic_variation_counter.txt'
-    try:
-        with open(counter_file, 'r') as f:
-            prev = int(f.read().strip())
-    except (FileNotFoundError, ValueError):
-        prev = -1
-    variation_id = (prev + 1) % 5
-    with open(counter_file, 'w') as f:
-        f.write(str(variation_id))
-    logger.info(f"🔄 Rotation counter: prev={prev} → new={variation_id}")
+    def get_variation_id():
+        counter_file = '/tmp/infographic_variation_counter.txt'
+        try:
+            with open(counter_file, 'r') as f:
+                prev = int(f.read().strip())
+        except (FileNotFoundError, ValueError):
+            prev = -1
+        variation_id = (prev + 1) % 5
+        with open(counter_file, 'w') as f:
+            f.write(str(variation_id))
+        return variation_id
+
+    variation_id = get_variation_id()
+    logger.info(f"🔄 Rotation counter: {variation_id}")
     
     # Selection of template and positioning based on infographic type
     selected_template = ""
@@ -623,13 +712,28 @@ def generate_infographic_with_vision_layout(
     logger.info("STEP 1️⃣ : GENERATING CLEAN BACKGROUND IMAGE (no text, product-focused)")
     logger.info("─"*90)
     
-    # Build base prompt WITHOUT any text overlay instructions
-    # The model should focus on clean product photography
+    # -- ROTATION & POSITIONING LOGIC --
+    # Use a file-based counter to guarantee a DIFFERENT template each call
+    counter_file = '/tmp/infographic_variation_counter.txt'
+    try:
+        with open(counter_file, 'r') as f:
+            prev = int(f.read().strip())
+    except (FileNotFoundError, ValueError):
+        prev = -1
+    variation_id = (prev + 1) % 5
+    with open(counter_file, 'w') as f:
+        f.write(str(variation_id))
+    logger.info(f"🔄 3-Step Pipeline Rotation counter: {variation_id}")
+    
+    # Selection of suggested position for variety
+    positions = ['bottom', 'left', 'top', 'right', 'left']
+    suggested_position = positions[variation_id]
+
     if prompt and len(prompt) > 1000:
         logger.info(f"📝 Using custom detailed prompt (length: {len(prompt)} chars)")
         base_prompt = prompt
     else:
-        logger.info(f"🔧 Building clean background prompt from parameters")
+        logger.info(f"🔧 Building clean background prompt with suggested position: {suggested_position}")
         base_prompt = build_prompt(
             infographic_type=infographic_type,
             image_specs=image_specs,
@@ -639,7 +743,7 @@ def generate_infographic_with_vision_layout(
             action=action,
             font_type=font_type,
             inspirational_tags=inspirational_tags,
-            position=None  # Don't specify position yet
+            position=suggested_position  # Tell Gemini where we WANT to put text
         )
     
     # Add explicit instruction to generate clean background without text
@@ -713,11 +817,11 @@ Generate a high-quality, clean product image suitable for overlay text.
     
     layout_suggestion = get_comprehensive_layout_suggestion(ai_image_bytes)
     
-    logger.info(f"✅ STEP 2 complete:")
-    logger.info(f"   📍 Suggested position: {layout_suggestion.get('position').upper()}")
-    logger.info(f"   🎨 Suggested text color: {layout_suggestion.get('text_color')}")
-    logger.info(f"   📊 Confidence: {layout_suggestion.get('confidence', 0.5):.1%}")
-    logger.info(f"   💭 Reasoning: {layout_suggestion.get('reasoning', 'N/A')}")
+    logger.info(f"✅ STEP 2 [Vision Analysis] Complete:")
+    logger.info(f"   📍 AI SUGGESTED POSITION : {layout_suggestion.get('position', 'NONE').upper()}")
+    logger.info(f"   🎨 AI SUGGESTED COLOR    : {layout_suggestion.get('text_color', 'NONE')}")
+    logger.info(f"   📊 AI CONFIDENCE SCORE   : {layout_suggestion.get('confidence', 0.0):.1%}")
+    logger.info(f"   💭 AI REASONING          : {layout_suggestion.get('reasoning', 'N/A')}")
     
     # ─────────────────────────────────────────────────────────────────────────────────
     # STEP 3: Apply HTML overlay with Vision-suggested layout
@@ -735,23 +839,14 @@ Generate a high-quality, clean product image suitable for overlay text.
     if font_color_val and isinstance(font_color_val, str) and font_color_val.startswith('#') and len(font_color_val) >= 4:
         theme_color = font_color_val
     
-    # Select template based on rotating counter (ensures different template each time)
-    counter_file = '/tmp/infographic_variation_counter.txt'
-    try:
-        with open(counter_file, 'r') as f:
-            prev = int(f.read().strip())
-    except (FileNotFoundError, ValueError):
-        prev = -1
-    variation_id = (prev + 1) % 5
-    with open(counter_file, 'w') as f:
-        f.write(str(variation_id))
-    logger.info(f"🔄 Template rotation counter: prev={prev} → new={variation_id}")
+    # Selection of template and font based on the earlier variation_id
+    logger.info(f"🎭 Using rotation variation {variation_id+1} for template elements")
     
     # Use consolidated templates with font variants for variety
     if overlay_type in ['marketing_quotes', 'marketing_quote']:
         selected_template = 'marketing_quote_template.html'
         font_variants = ['montserrat', 'inter', 'playfair', 'lora', 'montserrat']
-        positions_list = ['right', 'right', 'bottom', 'left', 'bottom']
+        positions_list = ['right', 'left', 'bottom', 'top', 'bottom']
     elif overlay_type in ['use_cases', 'use_case']:
         selected_template = 'infographic_template.html'
         font_variants = ['montserrat', 'poppins', 'montserrat', 'poppins', 'montserrat']
@@ -763,14 +858,53 @@ Generate a high-quality, clean product image suitable for overlay text.
     
     selected_font_variant = font_variants[variation_id] if variation_id < len(font_variants) else font_variants[0]
     fallback_position = positions_list[variation_id] if variation_id < len(positions_list) else positions_list[0]
-    
-    # Use Vision suggestion if confident, otherwise use fallback
-    final_position = layout_suggestion.get('position', fallback_position)
-    
+
+    # Smart position selection: detect product placement and choose optimal text position
+    try:
+        detected_product_position = detect_product_position(base_img)
+        logger.info(f"🎯 Product position analysis: {detected_product_position.upper()}")
+
+        # Map product position to optimal text placement
+        # If product is on the right, put text on left, etc.
+        position_mapping = {
+            'right': 'left',    # Product on right → text on left
+            'left': 'right',    # Product on left → text on right
+            'top': 'bottom',    # Product on top → text on bottom
+            'bottom': 'top'     # Product on bottom → text on top
+        }
+
+        optimal_position = position_mapping.get(detected_product_position, fallback_position)
+        logger.info(f"📍 Optimal text position based on product: {optimal_position.upper()}")
+
+        # Use optimal position as our final position (still allows rotation variety)
+        final_position = optimal_position
+
+    except Exception as e:
+        logger.warning(f"⚠️  Product position detection failed: {e} - using fallback rotation")
+        final_position = fallback_position
+
+    # Use Vision suggestion only when confident; otherwise keep our smart positioning
+    vision_position = layout_suggestion.get('position')
+    vision_confidence = float(layout_suggestion.get('confidence', 0) or 0)
+    if vision_position and vision_confidence >= 0.80:
+        final_position = vision_position
+        logger.info(f"   🧭 DECISION: Using AI-suggested position '{vision_position.upper()}' (Confidence {vision_confidence:.2f} >= 0.80)")
+    else:
+        if vision_position:
+            logger.info(f"   🧭 DECISION: Ignoring AI position '{vision_position.upper()}' (Confidence {vision_confidence:.2f} too low); falling back to product-aware position '{final_position.upper()}'")
+        else:
+            logger.info(f"   🧭 DECISION: No AI position returned; using product-aware position '{final_position.upper()}'")
+
     # Use Vision text color if suggested, otherwise use default white
     final_text_color = layout_suggestion.get('text_color', '#ffffff')
-    
-    html_data['template_name'] = selected_template
+
+    # Pass through layout data only when confident (avoids rigid fixed placement)
+    if layout_suggestion.get('confidence', 0) and float(layout_suggestion.get('confidence', 0) or 0) >= 0.75:
+        html_data['layout'] = layout_suggestion
+        logger.info("   🧭 Layout zone from Vision will be applied (high confidence)")
+    else:
+        html_data['layout'] = None
+        logger.info("   🧭 Layout zone ignored (low confidence) — using product-aware positioning")
     html_data['position'] = final_position
     html_data['text_color'] = final_text_color
     html_data['theme_color'] = theme_color

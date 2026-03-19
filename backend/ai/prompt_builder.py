@@ -244,8 +244,19 @@ def build_prompt(
 
     inspirational_text = format_list(inspirational_tags)
     
-    # REMOVED: Position-based constraints to prevent cropping
-    # Instead, emphasize natural placement with ample clean space
+    # NEW: Position-based constraints for text overlay safety
+    # We tell Gemini where to put the PRODUCT so the TEXT (at position) has clean space
+    position_instruction = ""
+    if position == "left":
+        position_instruction = "CRITICAL: Position the product on the RIGHT side of the frame, leaving the LEFT side completely empty for text overlay."
+    elif position == "right":
+        position_instruction = "CRITICAL: Position the product on the LEFT side of the frame, leaving the RIGHT side completely empty for text overlay."
+    elif position == "top":
+        position_instruction = "CRITICAL: Position the product in the BOTTOM half of the frame, leaving the TOP area completely empty for text overlay."
+    elif position == "bottom":
+        position_instruction = "CRITICAL: Position the product in the TOP half of the frame, leaving the BOTTOM area completely empty for text overlay."
+    else:
+        position_instruction = "Position the product naturally with ample clean space (2.5x product area) around it for text overlay."
     
     # Handle solid color background option
     lighting_instruction = background_effect
@@ -422,6 +433,9 @@ leaving ample clean space on one side for text overlay, and a simple, minimal, c
         Target Use: {INFOGRAPHIC_PURPOSE.get(infographic_type, "Product showcase")}
 
         {background_instruction}
+
+        📐 COMPOSITION RULE (MANDATORY):
+        {position_instruction}
         
         🚫🚫🚫 FINAL CRITICAL REMINDERS - ABSOLUTE COMPLIANCE REQUIRED 🚫🚫🚫
         
